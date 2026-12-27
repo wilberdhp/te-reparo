@@ -54,6 +54,10 @@ producción en Railway en todas las fases siguientes.
 | `.env.example` | + documentación de `AI_ENC_KEY` (generación, advertencia si se pierde) |
 | `package.json` / `bun.lock` | + dependencias AI SDK (4 paquetes) |
 
+> **Estructura de esta carpeta:** espejo del árbol del repositorio — cada
+> archivo creado/modificado está en su ruta original (`src/…`, `prisma/…`),
+> con `env.example` en la raíz (el `.env.example` real).
+
 ## Cambios en la base de datos
 
 - **Ninguna tabla existente se tocó.** La única migración de datos es

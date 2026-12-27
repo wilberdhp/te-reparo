@@ -194,3 +194,22 @@ export const logPosSchema = z.object({
   antes: z.record(z.string(), z.unknown()).nullable().optional(),
   despues: z.record(z.string(), z.unknown()).nullable().optional(),
 })
+
+// ============================================================
+// Módulo IA (F1, plan docs/PLAN-MODULO-IA.md §5) — configuración
+// del proveedor. La API Key viaja del cliente al servidor SOLO en
+// el PUT (para guardarla); nunca vuelve en el GET.
+// ============================================================
+export const aiConfigSchema = z.object({
+  proveedor: z.enum(['OPENAI', 'GEMINI', 'ANTHROPIC']),
+  // La key es opcional en el PUT: si viene vacía se conserva la guardada.
+  apiKey: z
+    .string()
+    .trim()
+    .min(20, 'La API Key parece demasiado corta')
+    .max(300)
+    .optional()
+    .or(z.literal('')),
+  modeloPrincipal: z.string().min(1, 'Modelo requerido').max(120),
+  activo: z.boolean().optional(),
+})

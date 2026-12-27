@@ -429,3 +429,22 @@ model Ajuste {
   valor     String
   updatedAt DateTime @updatedAt
 }
+
+// ============================================================
+// Módulo IA (F1, plan docs/PLAN-MODULO-IA.md) — configuración del
+// proveedor de IA. Fila única global (una API Key para todo el negocio).
+// La API Key se guarda CIFRADA con AES-256-GCM (src/lib/ia/cifrado.ts)
+// usando la clave maestra AI_ENC_KEY del entorno del servidor; nunca se
+// envía al cliente (la UI solo ve el hint "••••1234").
+model AiConfig {
+  id              String    @id @default("unico") // fila única
+  proveedor       String // OPENAI | GEMINI | ANTHROPIC (catálogo en src/lib/ia/proveedores.ts)
+  apiKeyCifrada   String // ciphertext AES-256-GCM en base64 (iv:tag:datos)
+  apiKeyHint      String // últimos 4 caracteres, para mostrar cuál está puesta
+  modeloPrincipal String // modelo por defecto para informes/importaciones
+  activo          Boolean   @default(true) // interruptor para desactivar la IA sin borrar la key
+  ultimaPruebaOk  Boolean?
+  ultimaPruebaAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}

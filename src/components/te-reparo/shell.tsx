@@ -20,6 +20,7 @@ import {
   Sun,
   Moon,
   Keyboard,
+  BrainCircuit,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/lib/store'
@@ -38,6 +39,7 @@ import { Garantias } from './modules/garantias'
 import { Liquidaciones } from './modules/liquidaciones'
 import { Configuracion } from './modules/configuracion'
 import { Logs } from './modules/logs'
+import { Ia } from './modules/ia'
 
 interface ItemNav {
   id: string
@@ -57,6 +59,7 @@ const NAV: ItemNav[] = [
   { id: 'garantias', etiqueta: 'Garantías', icono: <ShieldCheck className="h-4 w-4" />, roles: ['ADMIN', 'VENDEDOR', 'VENDEDOR_ONLINE'] },
   { id: 'liquidaciones', etiqueta: 'Liquidaciones', icono: <Calculator className="h-4 w-4" />, roles: ['ADMIN', 'VENDEDOR', 'VENDEDOR_ONLINE'], alt: '6' },
   { id: 'configuracion', etiqueta: 'Configuración', icono: <Settings className="h-4 w-4" />, roles: ['ADMIN'], alt: '7' },
+  { id: 'ia', etiqueta: 'Inteligencia Artificial', icono: <BrainCircuit className="h-4 w-4" />, roles: ['ADMIN'], alt: '8' },
   { id: 'logs', etiqueta: 'Auditoría', icono: <ScrollText className="h-4 w-4" />, roles: ['ADMIN'] },
 ]
 
@@ -75,14 +78,18 @@ export function Shell({ alSalir }: { alSalir: () => void }) {
   const puedeCambiarTaller = usuario?.rol === 'ADMIN' || usuario?.rol === 'VENDEDOR_ONLINE'
   const tallerActual = talleres.find((t) => t.id === tallerActivoId) ?? talleres[0]
 
-  // ---- Atajos globales (Alt+1..7) + ayuda (Shift+? / F1) ----
+  // ---- Atajos globales (Alt+1..8) + ayuda (Shift+? / F1) ----
   useHotkeys(
-    'alt+1, alt+2, alt+3, alt+4, alt+5, alt+6, alt+7',
+    'alt+1, alt+2, alt+3, alt+4, alt+5, alt+6, alt+7, alt+8',
     (e) => {
       const destino = VISTA_POR_ALT[e.key]
       if (!destino) return
       if (destino === 'configuracion' && usuario?.rol !== 'ADMIN') {
         toast.error('Configuración es exclusiva del rol ADMIN')
+        return
+      }
+      if (destino === 'ia' && usuario?.rol !== 'ADMIN') {
+        toast.error('Inteligencia Artificial es exclusiva del rol ADMIN')
         return
       }
       setVista(destino)
@@ -196,6 +203,7 @@ export function Shell({ alSalir }: { alSalir: () => void }) {
         {vista === 'garantias' && <Garantias />}
         {vista === 'liquidaciones' && <Liquidaciones />}
         {vista === 'configuracion' && <Configuracion />}
+        {vista === 'ia' && <Ia />}
         {vista === 'logs' && <Logs />}
       </main>
 

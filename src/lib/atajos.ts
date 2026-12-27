@@ -18,6 +18,7 @@ export const ATAJOS_GLOBAL: DefAtajo[] = [
   { teclas: 'Alt + 5', descripcion: 'Ir a Clientes', ambito: 'global' },
   { teclas: 'Alt + 6', descripcion: 'Ir a Liquidaciones (pagos a operarios)', ambito: 'global' },
   { teclas: 'Alt + 7', descripcion: 'Ir a Configuración (solo ADMIN)', ambito: 'global' },
+  { teclas: 'Alt + 8', descripcion: 'Ir a Inteligencia Artificial (solo ADMIN)', ambito: 'global' },
   { teclas: 'Shift + ?', descripcion: 'Mostrar esta lista de atajos', ambito: 'global' },
   { teclas: 'Esc', descripcion: 'Cerrar modales, dropdowns o limpiar la búsqueda actual', ambito: 'global' },
 ]
@@ -68,6 +69,7 @@ export const VISTA_POR_ALT: Record<string, string> = {
   '5': 'clientes',
   '6': 'liquidaciones',
   '7': 'configuracion',
+  '8': 'ia',
 }
 
 export const TITULO_AMBITO: Record<AmbitoAtajo, string> = {

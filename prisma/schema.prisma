@@ -448,3 +448,39 @@ model AiConfig {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 }
+
+// ============================================================
+// Módulo IA (F2) — conversaciones del asistente. usuarioId/tallerId
+// como String (patrón AuditLog) para NO tocar modelos existentes.
+model AiConversacion {
+  id        String   @id @default(cuid())
+  usuarioId String
+  tallerId  String? // taller activo al crearla (contexto de los datos)
+  titulo    String // se muestra en el historial
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mensajes AiMensaje[]
+
+  @@index([usuarioId, updatedAt])
+}
+
+// Un mensaje del chat: texto plano o tarjeta interactiva (informe,
+// importación, auditoría). accionJson guarda la acción disparada por el
+// enrutador de intención (p. ej. {tipo:"REPORTE", plantilla:"ventas"}).
+model AiMensaje {
+  id             String   @id @default(cuid())
+  conversacionId String
+  rol            String // USER | ASSISTANT
+  contenido      String // texto visible (markdown simple)
+  tipoTarjeta    String? // REPORTE | IMPORTAR | AUDITORIA | … (null = texto)
+  payloadJson    String? // JSON serializado: estado/datos de la tarjeta
+  accionJson     String? // JSON serializado: acción disparada
+  tokensIn       Int?
+  tokensOut      Int?
+  createdAt      DateTime @default(now())
+
+  conversacion AiConversacion @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+
+  @@index([conversacionId, createdAt])
+}

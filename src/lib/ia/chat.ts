@@ -29,7 +29,7 @@ export async function contextoNegocio(tallerId: string | null): Promise<string> 
   const [talleres, productos, ventasHoy] = await Promise.all([
     db.taller.findMany({ select: { nombre: true, activo: true } }),
     db.producto.count(),
-    db.venta.count({ where: { createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
+    db.venta.count({ where: { fecha: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
   ])
   const taller = tallerId ? (await db.taller.findUnique({ where: { id: tallerId }, select: { nombre: true } }))?.nombre : null
   return [
@@ -125,7 +125,9 @@ export async function responder(
   maxMensajes = 12
 ): Promise<{ texto: string; tokensIn?: number; tokensOut?: number }> {
   const { model } = await modeloActual()
-  const recortado = historial.slice(-maxMensajes)
+  const recortado: Array<{ role: 'user' | 'assistant'; content: string }> = historial
+    .slice(-maxMensajes)
+    .map((m) => ({ role: m.rol, content: m.content }))
   const { text, usage } = await generateText({
     model,
     system: await systemPrompt(tallerId),
@@ -133,7 +135,7 @@ export async function responder(
     maxOutputTokens: 900,
     abortSignal: AbortSignal.timeout(45_000),
   })
-  return { texto: text, tokensIn: usage?.promptTokens, tokensOut: usage?.completionTokens }
+  return { texto: text, tokensIn: usage?.inputTokens, tokensOut: usage?.outputTokens }
 }
 
 /** Título corto de conversación a partir del primer mensaje. */

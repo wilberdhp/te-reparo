@@ -41,8 +41,8 @@ export const GET = route(async (req: NextRequest) => {
   return NextResponse.json(vistaPublica(config))
 })
 
-/** PUT /api/ia/config — guardar (ADMIN). Auditoría sin la key nunca. */
-export const PUT = route(async (req: NextRequest) => {
+/** PATCH /api/ia/config — guardar (ADMIN). Auditoría sin la key nunca. */
+export const PATCH = route(async (req: NextRequest) => {
   const admin = await requireAuth(req, ['ADMIN'])
   const datos = aiConfigSchema.parse(await req.json())
 

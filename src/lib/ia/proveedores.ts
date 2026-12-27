@@ -103,8 +103,13 @@ export async function listarModelos(
       signal: AbortSignal.timeout(10_000),
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const json = (await res.json()) as { data?: Array<{ id: string }>; models?: Array<{ name: string }> }
-    const ids = (json.data ?? json.models?.map((m) => m.name.replace(/^models\//, '')) ?? [])
+    const json = (await res.json()) as {
+      data?: Array<{ id: string }>
+      models?: Array<{ name: string }>
+    }
+    const ids: string[] = (
+      json.data?.map((m) => m.id) ?? json.models?.map((m) => m.name.replace(/^models\//, '')) ?? []
+    )
       .filter((id) => !/(embed|tts|whisper|audio|image|moderation|vision-only|aqa|gemini-1\.0)/i.test(id))
       .filter((id) => id.length > 0)
       .sort()
@@ -130,7 +135,7 @@ export async function probarConexion(
     const { text } = await generateText({
       model: crearModelo(proveedor, apiKey, modelo),
       prompt: 'Responde únicamente con la palabra: OK',
-      maxTokens: 10,
+      maxOutputTokens: 10,
       abortSignal: AbortSignal.timeout(20_000),
     })
     return {

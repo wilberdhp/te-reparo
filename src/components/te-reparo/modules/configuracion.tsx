@@ -22,6 +22,7 @@ import { usePaginacion } from '@/hooks/use-paginacion'
 import { TablePagination, FilasEsqueleto } from '../table-pagination'
 import { Kbd } from '../kbd'
 import { TicketPlantilla } from '../ticket'
+import { ConfigIA } from './config-ia'
 
 interface Taller { id: string; nombre: string; direccion: string; telefono: string; activo: boolean }
 interface Usuario {
@@ -385,6 +386,7 @@ export function Configuracion() {
           <TabsTrigger value="tasas">Tasas de cambio</TabsTrigger>
           <TabsTrigger value="plantillas">Plantillas de Tickets</TabsTrigger>
           <TabsTrigger value="ajustes">Ticket y ajustes</TabsTrigger>
+          <TabsTrigger value="ia">IA</TabsTrigger>
         </TabsList>
 
         {/* ============ TALLERES ============ */}
@@ -820,6 +822,11 @@ export function Configuracion() {
           <Button onClick={guardarAjustes} className="bg-brand-red hover:bg-brand-red-hover">
             <Save className="h-4 w-4 mr-1" /> Guardar ajustes <Kbd className="ml-2 border-white/40 bg-white/15 text-white">Ctrl</Kbd>+<Kbd className="border-white/40 bg-white/15 text-white">S</Kbd>
           </Button>
+        </TabsContent>
+
+        {/* ============ IA (F1) — proveedor, API Key cifrada y modelos ============ */}
+        <TabsContent value="ia">
+          <ConfigIA />
         </TabsContent>
       </Tabs>
 

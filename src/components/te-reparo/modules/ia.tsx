@@ -32,7 +32,7 @@ import {
 import { api } from '@/lib/api-client'
 import { useApp } from '@/lib/store'
 import { fmtFechaHora } from '@/lib/formato'
-import { ACCIONES_UI, PLANTILLAS_UI, plantillaDeTexto, rangoDeTexto, type PlantillaUI } from './ia-acciones'
+import { ACCIONES_UI, PLANTILLAS_UI, plantillaDeTexto, rangoDeTexto, hoyEtiqueta, type PlantillaUI } from './ia-acciones'
 
 /** Payload de la tarjeta REPORTE en un AiMensaje. */
 interface PayloadReporte {
@@ -595,7 +595,7 @@ function BurbujaReporte({
         <p className="text-muted-foreground text-xs">Consultando la base de datos del negocio…</p>
       ) : null}
 
-      {payload.estado !== 'GENERANDO' && imprimible && (
+      {imprimible && (payload.estado === 'GENERADO' || payload.estado === 'PARCIAL') && (
         <div className="flex gap-1.5 flex-wrap">
           <Button
             variant="outline"
@@ -615,7 +615,7 @@ function BurbujaReporte({
           </Button>
           {payload.desde && (
             <span className="text-[11px] text-muted-foreground self-center">
-              {payload.todosLosTalleres ? 'todos los talleres' : ''} {payload.desde} → {payload.hasta}
+              {payload.todosLosTalleres ? 'todos los talleres · ' : ''}{payload.desde} → {payload.hasta}
             </span>
           )}
         </div>
@@ -677,7 +677,7 @@ function FormularioReporte({
   const [todosTalleres, setTodosTalleres] = useState(false)
 
   const plantillaDef = PLANTILLAS_UI.find((p) => p.id === plantilla)
-  const hoy = new Date().toISOString().slice(0, 10)
+  const hoy = hoyEtiqueta() // día civil local (la zona del negocio), no UTC
   const valido = desde <= hasta && desde >= '2020-01-01' && hasta <= hoy
 
   return (

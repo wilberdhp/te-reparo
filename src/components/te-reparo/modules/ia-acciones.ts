@@ -70,13 +70,19 @@ function etiqueta(d: Date): string {
   return `${y}-${m}-${dd}`
 }
 
+/** Etiqueta AAAA-MM-DD del día civil HOY (zona local del navegador, la del negocio). */
+export function hoyEtiqueta(): string {
+  return etiqueta(new Date())
+}
+
 /**
  * Traduce un período en lenguaje natural («diciembre», «últimos 30 días»,
  * «este mes», «semana pasada»…) al rango [desde, hasta] en etiquetas
  * AAAA-MM-DD. Default: últimos 30 días (hoy incluido).
  */
 export function rangoDeTexto(t?: string, hoy = new Date()): { desde: string; hasta: string } {
-  const fin = etiqueta(hoy)
+  const hoyEtq = etiqueta(hoy)
+  const fin = hoyEtq
   const sumarDias = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
   if (t) {
     const s = t
@@ -104,10 +110,13 @@ export function rangoDeTexto(t?: string, hoy = new Date()): { desde: string; has
       }
       return { desde: etiqueta(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), hasta: fin }
     }
-    if (s.includes('año') || s.includes('anno') || s.includes('anual')) {
+    // «año» se normaliza a «ano» (la ñ pierde la tilde con NFD): comprobar
+    // con límite de palabra para no chocar con «mano», «hermano», etc.
+    if (/\bano\b/.test(s) || s.includes('anual')) {
       return { desde: etiqueta(new Date(hoy.getFullYear(), 0, 1)), hasta: fin }
     }
-    // Mes por nombre, con año opcional («diciembre», «diciembre 2026»)
+    // Mes por nombre, con año opcional («diciembre», «diciembre 2026»).
+    // El «hasta» nunca pasa de HOY: lo que aún no ha ocurrido no se informa.
     const idxMes = MESES.findIndex((m) => s.includes(m))
     if (idxMes >= 0) {
       const año = parseInt(s.match(/(20\d{2})/)?.[1] ?? '', 10)
@@ -115,13 +124,17 @@ export function rangoDeTexto(t?: string, hoy = new Date()): { desde: string; has
       const inicio = new Date(y, idxMes, 1)
       const finMes = new Date(y, idxMes + 1, 0)
       // mes futuro del año en curso → interpretar del año pasado
-      const ajustado = finMes > hoy && y === hoy.getFullYear() && inicio > hoy ? new Date(y - 1, idxMes, 1) : inicio
+      const ajustado = inicio > hoy && y === hoy.getFullYear() ? new Date(y - 1, idxMes, 1) : inicio
       const finAjustado = ajustado === inicio ? finMes : new Date(y - 1, idxMes + 1, 0)
-      return { desde: etiqueta(ajustado), hasta: etiqueta(finAjustado) }
+      const hasta = etiqueta(finAjustado) > hoyEtq ? hoyEtq : etiqueta(finAjustado)
+      return { desde: etiqueta(ajustado), hasta }
     }
-    // Año suelto («2026»)
+    // Año suelto («2026») → hasta hoy si es el año en curso
     const año = s.match(/^(20\d{2})$/)
-    if (año) return { desde: `${año[1]}-01-01`, hasta: `${año[1]}-12-31` }
+    if (año) {
+      const hasta = `${año[1]}-12-31` > hoyEtq ? hoyEtq : `${año[1]}-12-31`
+      return { desde: `${año[1]}-01-01`, hasta }
+    }
   }
   return { desde: etiqueta(sumarDias(hoy, -29)), hasta: fin }
 }

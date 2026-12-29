@@ -16,6 +16,7 @@
 // plantilla añade entonces la comparativa entre talleres al digest.
 import { db } from '@/lib/db'
 import { Prisma } from '@prisma/client'
+import { ApiError } from '@/lib/http'
 import { D, d2, Decimal, convertirACUP, formatoCUP, formatoNumero } from '@/lib/money'
 import { tasasVigentes } from '@/lib/ajustes'
 import { fechaCorta, parseFechaCorta, ventanaDia } from '@/lib/fecha'
@@ -82,12 +83,12 @@ function fmtDia(instante: Date): string {
 export function validarPeriodo(desdeStr: string, hastaStr: string): { desde: Date; hasta: Date } {
   const claveDesde = parseFechaCorta(desdeStr)
   const claveHasta = parseFechaCorta(hastaStr)
-  if (!claveDesde || !claveHasta) throw new Error('Período inválido: use fechas AAAA-MM-DD')
+  if (!claveDesde || !claveHasta) throw new ApiError(400, 'Período inválido: use fechas AAAA-MM-DD')
   const desde = ventanaDia(desdeStr).inicio
   const hasta = ventanaDia(hastaStr).fin // exclusivo: incluye el día completo de hastaStr
-  if (desde >= hasta) throw new Error('El inicio del período debe ser anterior al fin')
+  if (desde >= hasta) throw new ApiError(400, 'El inicio del período debe ser anterior al fin')
   const dias = (hasta.getTime() - desde.getTime()) / 86_400_000
-  if (dias > 400) throw new Error('El período no puede superar 400 días: divida en varios informes')
+  if (dias > 400) throw new ApiError(400, 'El período no puede superar 400 días: divida en varios informes')
   return { desde, hasta }
 }
 

@@ -38,6 +38,11 @@
   ],
   "exclude": [
     "node_modules",
-    "docs/cambios"
+    "docs/cambios",
+    "download",
+    "scripts/migrar-sqlite-a-postgres.ts",
+    "scripts/qa-movimientos.ts",
+    "scripts/qa-setup-precios.ts",
+    "tests"
   ]
 }

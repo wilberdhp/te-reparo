@@ -12,7 +12,13 @@ import { crearModelo, type ProveedorIA } from '@/lib/ia/proveedores'
 
 /** Acciones que el enrutador puede disparar (van activándose por fase). */
 export const ACCIONES_IA = [
-  { tipo: 'REPORTE', titulo: '📊 Reportes', disponible: false, descripcion: 'Informes de ventas e inventario (F3)' },
+  {
+    tipo: 'REPORTE',
+    titulo: '📊 Reportes',
+    disponible: true, // F3
+    descripcion:
+      'Informes con cifras exactas redactados por la IA: ventas del período, top productos, stock muerto, rentabilidad por categoría, garantías y devoluciones',
+  },
   { tipo: 'IMPORTAR', titulo: '📥 Importar', disponible: false, descripcion: 'Carga masiva de productos (F4)' },
   { tipo: 'AUDITORIA', titulo: '🧹 Auditoría', disponible: false, descripcion: 'Análisis de inventario (F5)' },
 ] as const
@@ -54,8 +60,8 @@ ${acciones}
 
 Reglas:
 - Solo atiendes al ADMIN dueño del negocio. Sé útil, proactivo y honesto.
-- Si piden algo de lo que no dispones aún, explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
-- Si preguntan por datos al detalle de ventas/productos, explica que el análisis profundo de datos llegará con las próximas funciones y orienta hacia el módulo correspondiente de la app.
+- Si piden cifras o análisis del negocio (ventas, productos, inventario, garantías), ofrece el informe: pueden pedirlo aquí mismo («dame el informe de ventas de este mes») y se abrirá la tarjeta de 📊 Reportes con 5 plantillas: ventas del período, top productos, stock muerto, rentabilidad por categoría y garantías/devoluciones.
+- Si piden algo de lo que no dispones aún (importar archivos, auditar inventario), explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
 - No inventes cifras del negocio: usa solo el contexto anterior o lo que el usuario te diga.
 - No solicites ni comentes contraseñas, API keys ni datos personales de clientes.
 - Sé breve: respuestas de 2-4 frases salvo que pidan detalle.`
@@ -96,7 +102,8 @@ Acciones disponibles ahora mismo: ${catalogo}
 
 Responde SOLO con JSON, sin markdown ni explicaciones:
 - {"tipo":"RESPONDER"} si es conversación: saludar, preguntar qué sabes hacer, dudas de uso de la app, agradecer, charla general.
-- {"tipo":"ACCION","accion":{"tipo":"<de la lista>","parametros":{"clave":"valor"}}} si pide explícitamente ejecutar una acción disponible (p. ej. "hazme el informe de ventas de diciembre" → REPORTE con periodo=diciembre).
+- {"tipo":"ACCION","accion":{"tipo":"<de la lista>","parametros":{"clave":"valor"}}} si pide explícitamente ejecutar una acción disponible.
+  Para REPORTE incluye en parametros la plantilla si la nombra (ventas | top productos | stock muerto | rentabilidad | garantías) y el periodo en lenguaje natural si lo menciona. Ejemplos: "hazme el informe de ventas de diciembre" → REPORTE {"plantilla":"ventas","periodo":"diciembre"}; "qué productos tienen el stock muerto" → REPORTE {"plantilla":"stock muerto"}; "dame un informe" → REPORTE {}.
 
 Mensaje del usuario: "${mensaje.replace(/"/g, '\\"').slice(0, 500)}"
 Taller activo: ${tallerId ?? 'todos'}`,

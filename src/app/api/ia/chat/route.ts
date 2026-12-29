@@ -59,19 +59,21 @@ export const POST = route(async (req: NextRequest) => {
   try {
     intencion = await enrutarIntencion(mensaje, tallerId ?? conversacion?.tallerId ?? null)
   } catch (e) {
-    // Error del proveedor → mensaje útil, sin perder el mensaje del usuario.
+    // Error del proveedor → mensaje útil, persistido como ASSISTANT (F3),
+    // sin perder el mensaje del usuario.
     const msg = e instanceof Error ? e.message : 'Error del proveedor de IA'
+    const disculpa = `No pude consultar al proveedor de IA en este momento (${msg}). Verifique la configuración en Configuración → IA (¿key válida? ¿créditos?) e intente de nuevo.`
+    const asistente = await db.aiMensaje.create({
+      data: { conversacionId: conversacion.id, rol: 'ASSISTANT', contenido: disculpa },
+    })
     await db.aiConversacion.update({ where: { id: conversacion.id }, data: { updatedAt: new Date() } })
     return NextResponse.json(
       {
         conversacionId: conversacion.id,
-        respuesta: {
-          rol: 'ASSISTANT',
-          contenido: `No pude consultar al proveedor de IA en este momento (${msg}). Verifique la configuración en Configuración → IA (¿key válida? ¿créditos?) e intente de nuevo.`,
-        },
+        respuesta: { id: asistente.id, rol: 'ASSISTANT', contenido: disculpa },
         estadoLlamadas: estadoLlamadasIa(usuario.id),
       },
-      { status: 200 } // el mensaje quedó guardado; el problema es del proveedor
+      { status: 200 } // ambos mensajes quedaron guardados; el problema es del proveedor
     )
   }
 
@@ -123,10 +125,22 @@ export const POST = route(async (req: NextRequest) => {
     orderBy: { createdAt: 'asc' },
     select: { rol: true, contenido: true },
   })
-  const { texto, tokensIn, tokensOut } = await responder(
-    historial.map((m) => ({ rol: m.rol === 'USER' ? 'user' : 'assistant', content: m.contenido })),
-    tallerId ?? conversacion.tallerId ?? null
-  )
+  let texto: string
+  let tokensIn: number | undefined
+  let tokensOut: number | undefined
+  try {
+    const r = await responder(
+      historial.map((m) => ({ rol: m.rol === 'USER' ? 'user' : 'assistant', content: m.contenido })),
+      tallerId ?? conversacion.tallerId ?? null
+    )
+    texto = r.texto
+    tokensIn = r.tokensIn
+    tokensOut = r.tokensOut
+  } catch (e) {
+    // Error del proveedor en la redacción → disculpa persistida (F3).
+    const msg = e instanceof Error ? e.message : 'Error del proveedor de IA'
+    texto = `No pude consultar al proveedor de IA en este momento (${msg}). Verifique la configuración en Configuración → IA (¿key válida? ¿créditos?) e intente de nuevo.`
+  }
   if (tokensIn || tokensOut) sumarTokensIa(usuario.id, tokensIn ?? 0, tokensOut ?? 0)
 
   const asistente = await db.aiMensaje.create({

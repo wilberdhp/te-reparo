@@ -220,3 +220,16 @@
     margin: 4mm;
   }
 }
+
+/* ===== Informes IA (F3): misma mecánica, formato de documento (A4) ===== */
+@media print {
+  .solo-impresion.informe-impresion {
+    padding: 8mm 10mm !important;
+    width: 100% !important;
+    max-width: 196mm !important;
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+}

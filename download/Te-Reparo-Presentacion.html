@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Te Reparo — Presentación de uso</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root {
+  --rojo: #E60000;
+  --tinta: #221d1c;
+  --gris: #6d6663;
+  --borde: #e7e1df;
+  --suave: #faf6f5;
+  --noche: #1a1614;
+}
+html, body {
+  margin: 0; padding: 0; width: 1280px; background: var(--noche); color: var(--tinta);
+  font-family: 'Inter', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+  font-size: 16px; line-height: 1.55;
+  line-break: strict; word-break: normal; overflow-wrap: break-word;
+}
+@media screen {
+  html { height: auto; display: flex; justify-content: center; background: var(--noche); }
+  body { transform-origin: top center; scale: min(1, calc(100vw / 1280)); margin: 0 auto; }
+}
+
+.page {
+  width: 1280px; height: 720px; position: relative; box-sizing: border-box;
+  background: #ffffff; break-after: page; page-break-after: always;
+}
+.page:last-child { break-after: auto; page-break-after: auto; }
+
+/* ---- portada ---- */
+.portada { background: var(--noche); color: #f5efed; }
+.portada .circulos { position: absolute; top: 90px; right: 110px; }
+.portada .contenido {
+  position: absolute; left: 110px; right: 110px; top: 0; bottom: 0;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.portada .kicker {
+  color: var(--rojo); font-size: 15px; font-weight: 700;
+  letter-spacing: 5px; text-transform: uppercase; margin-bottom: 26px;
+}
+.portada h1 { font-size: 84px; font-weight: 900; line-height: 1.04; letter-spacing: -2px; margin: 0 0 24px; }
+.portada .linea { width: 64px; height: 3px; background: var(--rojo); margin-bottom: 26px; }
+.portada .resumen { font-size: 19px; color: #b8aea9; max-width: 640px; line-height: 1.7; }
+.portada .pie {
+  position: absolute; left: 110px; right: 110px; bottom: 64px;
+  border-top: 1px solid #3a332f; padding-top: 16px;
+  display: flex; justify-content: space-between;
+  font-size: 12.5px; color: #8d817c; letter-spacing: 2px; text-transform: uppercase;
+}
+
+/* ---- diapositivas ---- */
+.slide { padding: 56px 64px 58px; display: flex; flex-direction: column; }
+.kicker {
+  color: var(--rojo); font-size: 12px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase;
+}
+.slide h2 { font-size: 33px; font-weight: 800; letter-spacing: -0.5px; margin: 4px 0 0; }
+.divider { height: 2px; background: var(--tinta); width: 46px; margin: 14px 0 0; }
+
+.cuerpo { display: flex; gap: 40px; flex: 1; min-height: 0; margin-top: 26px; align-items: stretch; }
+.col-texto { width: 44%; display: flex; flex-direction: column; justify-content: center; }
+.col-foto { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+
+.shot {
+  border: 1px solid var(--borde); border-radius: 10px; background: #ffffff;
+  padding: 6px; box-sizing: border-box; max-width: 100%;
+}
+.shot img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.shot-grande img { max-height: 470px; object-fit: contain; }
+.duo { display: flex; gap: 24px; flex: 1; align-items: center; justify-content: center; }
+.duo .shot { width: 50%; }
+.duo .shot img { max-height: 350px; object-fit: contain; }
+
+.puntos { list-style: none; margin: 0; padding: 0; }
+.puntos li { position: relative; padding: 0 0 14px 26px; font-size: 15.5px; }
+.puntos li::before {
+  content: ''; position: absolute; left: 0; top: 8px;
+  width: 9px; height: 9px; border-radius: 50%; background: var(--rojo);
+}
+.puntos b { font-weight: 700; }
+.puntos .det { color: var(--gris); font-size: 14px; display: block; margin-top: 2px; }
+
+.pasos { display: flex; flex-wrap: wrap; gap: 14px; max-width: 100%; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li {
+  flex: 1 1 200px; min-width: 170px; max-width: 100%; background: var(--suave);
+  border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px 12px;
+  counter-increment: paso; position: relative; break-inside: avoid;
+}
+.pasos li::before {
+  content: counter(paso); display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border: 2px solid var(--rojo); border-radius: 50%;
+  color: var(--rojo); font-weight: 800; font-size: 13px; margin-bottom: 8px;
+}
+.pasos b { display: block; font-size: 14.5px; margin-bottom: 3px; }
+.pasos span { font-size: 13px; color: var(--gris); line-height: 1.45; display: block; }
+
+.pasos-v { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos-v li {
+  position: relative; padding: 0 0 13px 38px; counter-increment: paso;
+}
+.pasos-v li::before {
+  content: counter(paso); position: absolute; left: 0; top: 1px;
+  width: 25px; height: 25px; border: 2px solid var(--rojo); border-radius: 50%;
+  color: var(--rojo); font-weight: 800; font-size: 12.5px;
+  display: flex; align-items: center; justify-content: center;
+}
+.pasos-v b { font-size: 15px; }
+.pasos-v span { display: block; font-size: 13.5px; color: var(--gris); line-height: 1.45; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; }
+.stat { flex: 1 1 160px; min-width: 150px; border-top: 3px solid var(--rojo); padding-top: 12px; }
+.stat .num { font-size: 52px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+.stat .etq { font-size: 12.5px; color: var(--gris); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 8px; }
+
+kbd {
+  font-family: 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12.5px;
+  background: #f1eceb; border: 1px solid var(--borde); border-bottom-width: 2px;
+  border-radius: 5px; padding: 1px 7px; white-space: nowrap;
+}
+.atajos-grid { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 24px; }
+.atajo { flex: 1 1 340px; min-width: 320px; display: flex; align-items: center; gap: 14px; font-size: 14.5px; }
+.atajo .teclas { min-width: 150px; text-align: right; }
+
+.folio {
+  position: absolute; bottom: 22px; right: 30px;
+  font-size: 11.5px; color: #a39b96; letter-spacing: 1px;
+}
+.marca {
+  position: absolute; bottom: 22px; left: 30px;
+  font-size: 11.5px; color: #a39b96; letter-spacing: 1.5px; text-transform: uppercase;
+}
+.slide.oscura { background: var(--noche); color: #f5efed; }
+.slide.oscura .folio, .slide.oscura .marca { color: #7d726d; }
+</style>
+</head>
+<body>
+
+<!-- 1 · PORTADA -->
+<div class="page portada">
+  <svg class="circulos" width="210" height="210" viewBox="0 0 210 210" fill="none">
+    <circle cx="85" cy="85" r="62" stroke="#E60000" stroke-width="0.8" opacity="0.18"/>
+    <circle cx="102" cy="96" r="62" stroke="#E60000" stroke-width="0.8" opacity="0.32"/>
+    <circle cx="119" cy="107" r="62" stroke="#E60000" stroke-width="0.8" opacity="0.48"/>
+    <circle cx="180" cy="44" r="6" fill="#E60000" opacity="0.6"/>
+  </svg>
+  <div class="contenido">
+    <div class="kicker">Guía rápida · Noviembre 2026</div>
+    <h1>Cómo usar<br>Te Reparo</h1>
+    <div class="linea"></div>
+    <div class="resumen">
+      Todo el día a día del taller en una sola aplicación: vender y cobrar en CUP, USD o EUR,
+      controlar el inventario, atender garantías y pagar a los operarios al cierre.
+      Sin términos técnicos, con imágenes reales de la aplicación.
+    </div>
+  </div>
+  <div class="pie">
+    <span>Manual para el equipo</span>
+    <span>Talleres República · La Caridad</span>
+  </div>
+</div>
+
+<!-- 2 · QUÉ ES -->
+<div class="page slide">
+  <div class="kicker">Introducción</div>
+  <h2>¿Qué es Te Reparo?</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Reemplaza el cuaderno del taller.</b><span class="det">Cada venta, cada pieza y cada
+        pago queda guardado con fecha y responsable.</span></li>
+        <li><b>Dos talleres, una sola aplicación.</b><span class="det">República y La Caridad
+        comparten clientes, tasas y equipo, cada uno con su inventario.</span></li>
+        <li><b>El dinero bien contado.</b><span class="det">Cobro en efectivo, transferencia o Zelle,
+        en pesos, dólares o euros, mezclando formas de pago.</span></li>
+        <li><b>El pago de los operarios, automático.</b><span class="det">Al cierre del día la
+        aplicación calcula lo que se le debe a cada uno.</span></li>
+      </ul>
+    </div>
+    <div class="col-foto" style="display:block">
+      <div class="stats">
+        <div class="stat"><div class="num">2</div><div class="etq">Talleres</div></div>
+        <div class="stat"><div class="num">3</div><div class="etq">Monedas</div></div>
+        <div class="stat"><div class="num">10</div><div class="etq">Secciones</div></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num">58</div><div class="etq">mm de ticket</div></div>
+        <div class="stat"><div class="num">100</div><div class="etq">% auditado</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="folio">02</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 3 · ENTRAR -->
+<div class="page slide">
+  <div class="kicker">Primeros pasos</div>
+  <h2>Entrar a la aplicación</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Abra la aplicación en el navegador</b> del ordenador del mostrador.</li>
+        <li><b>Escriba su usuario y contraseña</b> y pulse Ingresar. Cada persona del taller tiene
+        los suyos: pídalos al administrador.</li>
+        <li><b>No comparta su contraseña.</b> Todo lo que se hace queda firmado con el nombre de
+        quien entró: ventas, cambios de inventario y ajustes.</li>
+        <li><b>Al terminar el turno</b>, pulse su nombre arriba a la derecha y cierre sesión, para
+        que el siguiente compañero entre con lo suyo.</li>
+      </ul>
+    </div>
+    <div class="col-foto">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/00-login.png" alt="Pantalla de entrada">
+      </div>
+    </div>
+  </div>
+  <div class="folio">03</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 4 · PANEL -->
+<div class="page slide">
+  <div class="kicker">Pantalla de inicio</div>
+  <h2>El Panel del día</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-foto" style="flex:1.35">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/01-panel.png" alt="Panel del día">
+      </div>
+    </div>
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Las ventas de hoy</b> con su total y su cantidad.</li>
+        <li><b>Stock bajo:</b> cuántos productos llegaron a su mínimo y hay que reponer.</li>
+        <li><b>El más vendido</b> del día y el desglose por forma de pago, para cuadrar la caja.</li>
+        <li><b>Taller activo:</b> arriba a la izquierda se cambia entre República y La Caridad
+        (administrador y venta en línea).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="folio">04</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 5 · VENDER -->
+<div class="page slide">
+  <div class="kicker">Punto de venta · Alt+2</div>
+  <h2>Vender en cinco pasos</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-texto">
+      <ol class="pasos-v">
+        <li><b>Escanear o buscar.</b><span>Pase el lector por el código o escriba el nombre;
+        <kbd>F2</kbd> lleva al buscador.</span></li>
+        <li><b>Ajustar las líneas.</b><span>Flechas para elegir, <kbd>+</kbd>/<kbd>−</kbd> para la
+        cantidad, <kbd>Ctrl</kbd>+<kbd>N</kbd> para IMEI o falla.</span></li>
+        <li><b>Poner el cliente (opcional).</b><span>Con <kbd>F8</kbd>; conviene para las
+        garantías.</span></li>
+        <li><b>Cobrar.</b><span>Con <kbd>F9</kbd>: método, moneda y listo.</span></li>
+        <li><b>Confirmar con Enter.</b><span>El stock se descuenta solo y sale el ticket.</span></li>
+      </ol>
+    </div>
+    <div class="col-foto">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/02-pos-carrito.png" alt="Venta en curso en el punto de venta">
+      </div>
+    </div>
+  </div>
+  <div class="folio">05</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 6 · COBRAR + TICKET -->
+<div class="page slide">
+  <div class="kicker">Punto de venta</div>
+  <h2>Cobrar e imprimir el ticket</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="duo">
+      <div class="shot">
+        <img src="capturas/03-cobro.png" alt="Ventana de cobro">
+      </div>
+      <div class="shot">
+        <img src="capturas/04-ticket.png" alt="Ticket de la venta">
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:18px">
+    <ul class="puntos" style="display:flex; flex-wrap:wrap; gap:8px 34px">
+      <li style="padding-bottom:0"><b>Efectivo, transferencia o Zelle</b> · CUP, USD o EUR, incluso
+      mezclados en una misma venta.</li>
+      <li style="padding-bottom:0"><b>Cubierto</b> = el total está completo; convierte con la tasa
+      del día.</li>
+      <li style="padding-bottom:0"><b>El código del ticket</b> (V000038…) sirve para devoluciones y
+      garantías.</li>
+    </ul>
+  </div>
+  <div class="folio">06</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 7 · INVENTARIO -->
+<div class="page slide">
+  <div class="kicker">Inventario · Alt+3</div>
+  <h2>Saber qué hay y qué falta</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="duo">
+      <div class="shot">
+        <img src="capturas/05-inventario.png" alt="Inventario del taller">
+      </div>
+      <div class="shot">
+        <img src="capturas/06-inventario-stock-bajo.png" alt="Filtro de stock bajo">
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:18px">
+    <ul class="puntos" style="display:flex; flex-wrap:wrap; gap:8px 34px">
+      <li style="padding-bottom:0"><b>Solo stock bajo:</b> la lista de compras del taller, para
+      revisar cada mañana.</li>
+      <li style="padding-bottom:0"><b>Por cada producto:</b> entrada de mercancía, baja, traspaso,
+      historial e etiqueta.</li>
+      <li style="padding-bottom:0"><b>Los servicios técnicos</b> se registran igual, como productos
+      de tipo servicio.</li>
+    </ul>
+  </div>
+  <div class="folio">07</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 8 · TRASPASOS -->
+<div class="page slide">
+  <div class="kicker">Entre talleres</div>
+  <h2>Traspasar mercancía</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Si a La Caridad le falta una pieza</b> que República tiene, no hay que llamar ni
+        anotar en papel.</li>
+        <li><b>Transferir → destino → cantidad → confirmar.</b> Se descuenta en un taller y se suma
+        en el otro al instante.</li>
+        <li><b>Queda en el historial</b> de ambos talleres, con fecha y responsable.</li>
+        <li><b>Que traspase siempre quien entrega</b>, para que el movimiento quede a su nombre.</li>
+      </ul>
+    </div>
+    <div class="col-foto">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/07-traspaso.png" alt="Traspaso entre talleres">
+      </div>
+    </div>
+  </div>
+  <div class="folio">08</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 9 · DEVOLUCIONES Y GARANTÍAS -->
+<div class="page slide">
+  <div class="kicker">Atención al cliente</div>
+  <h2>Devoluciones y garantías</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="duo">
+      <div class="shot">
+        <img src="capturas/10-devoluciones.png" alt="Devoluciones">
+      </div>
+      <div class="shot">
+        <img src="capturas/11-garantias.png" alt="Garantías">
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:18px">
+    <ul class="puntos" style="display:flex; flex-wrap:wrap; gap:8px 34px">
+      <li style="padding-bottom:0"><b>Devolver:</b> con el código del ticket (V0000xx). El producto
+      va a defectuosos, nunca de vuelta a la góndola.</li>
+      <li style="padding-bottom:0"><b>Garantías:</b> la tabla muestra qué vence y cuándo. Reclamar
+      es un botón: reparación o reemplazo.</li>
+      <li style="padding-bottom:0"><b>Pida siempre el ticket al cliente:</b> sin su código no se
+      puede procesar.</li>
+    </ul>
+  </div>
+  <div class="folio">09</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 10 · LIQUIDACIONES -->
+<div class="page slide">
+  <div class="kicker">Cierre del día · Alt+6</div>
+  <h2>Liquidación de operarios</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-foto" style="flex:1.35">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/12-liquidaciones.png" alt="Liquidación diaria de operarios">
+      </div>
+    </div>
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Se calcula sola</b> con cada venta del día: vendedores por lo vendido del taller,
+        técnicos por sus líneas, la venta en línea por lo suyo.</li>
+        <li><b>ABIERTA</b> mientras el día avanza; <b>CERRADA</b> al pulsar el botón, y el número
+        queda fijo.</li>
+        <li><b>Comprobantes de pago</b> por operario, con número único, para imprimir o enviar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="folio">10</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 11 · CONFIGURACIÓN -->
+<div class="page slide">
+  <div class="kicker">Solo administrador · Alt+7</div>
+  <h2>Configuración y respaldo</h2>
+  <div class="divider"></div>
+  <div class="cuerpo">
+    <div class="col-texto">
+      <ul class="puntos">
+        <li><b>Usuarios y operarios:</b> crear accesos, restablecer contraseñas, definir la rama de
+        cada uno y en qué taller trabaja.</li>
+        <li><b>Tasas de cambio:</b> actualice el dólar y el euro cada mañana; todo el día se cobra
+        con esa tasa.</li>
+        <li><b>Plantillas y ticket:</b> textos de recepción y venta, ancho 58 o 80 mm, encabezado y
+        pie.</li>
+        <li><b>Exportar respaldo (JSON):</b> una copia de todo, al menos una vez por semana. Es la
+        póliza de seguro del negocio.</li>
+      </ul>
+    </div>
+    <div class="col-foto">
+      <div class="shot shot-grande" style="width:100%">
+        <img src="capturas/13-configuracion.png" alt="Configuración del administrador">
+      </div>
+    </div>
+  </div>
+  <div class="folio">11</div><div class="marca">Te Reparo</div>
+</div>
+
+<!-- 12 · ATAJOS + CIERRE -->
+<div class="page slide oscura">
+  <div class="kicker">Para terminar</div>
+  <h2>Atajos y rutina diaria</h2>
+  <div class="divider" style="background:#f5efed"></div>
+  <div class="atajos-grid">
+    <div class="atajo"><span class="teclas"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>7</kbd></span><span>Saltar entre secciones</span></div>
+    <div class="atajo"><span class="teclas"><kbd>F2</kbd></span><span>Buscar producto</span></div>
+    <div class="atajo"><span class="teclas"><kbd>F4</kbd></span><span>Venta nueva en blanco</span></div>
+    <div class="atajo"><span class="teclas"><kbd>F8</kbd></span><span>Poner el cliente</span></div>
+    <div class="atajo"><span class="teclas"><kbd>F9</kbd></span><span>Cobrar</span></div>
+    <div class="atajo"><span class="teclas"><kbd>Ctrl</kbd>+<kbd>N</kbd></span><span>Nota de línea (IMEI, falla)</span></div>
+    <div class="atajo"><span class="teclas"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></span><span>Alternar ventas abiertas</span></div>
+    <div class="atajo"><span class="teclas"><kbd>Shift</kbd>+<kbd>?</kbd></span><span>Lista completa de atajos</span></div>
+  </div>
+  <div style="margin-top:40px; border-top:1px solid #3a332f; padding-top:26px; display:flex; gap:44px; flex-wrap:wrap">
+    <div style="flex:1 1 300px">
+      <div style="font-weight:800; font-size:17px; color:#f5efed; margin-bottom:8px">Por la mañana</div>
+      <div style="font-size:14.5px; color:#b8aea9; line-height:1.6">Actualizar las tasas de cambio y revisar el stock bajo para saber qué reponer.</div>
+    </div>
+    <div style="flex:1 1 300px">
+      <div style="font-weight:800; font-size:17px; color:#f5efed; margin-bottom:8px">Al cerrar</div>
+      <div style="font-size:14.5px; color:#b8aea9; line-height:1.6">Cuadrar la caja con el panel, cerrar la liquidación y descargar el respaldo si toca.</div>
+    </div>
+    <div style="flex:1 1 300px">
+      <div style="font-weight:800; font-size:17px; color:#f5efed; margin-bottom:8px">Siempre</div>
+      <div style="font-size:14.5px; color:#b8aea9; line-height:1.6">Cada uno con su usuario, y el ticket siempre en mano del cliente.</div>
+    </div>
+  </div>
+  <div class="folio">12</div><div class="marca">Te Reparo</div>
+</div>
+
+</body>
+</html>

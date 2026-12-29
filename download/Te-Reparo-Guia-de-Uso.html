@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Te Reparo — Guía de uso</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+@page { size: 720px 1020px; margin: 0; }
+:root {
+  --rojo: #E60000;
+  --tinta: #221d1c;
+  --gris: #6d6663;
+  --borde: #e7e1df;
+  --suave: #faf6f5;
+}
+html, body {
+  margin: 0; padding: 0; width: 720px; background: #ffffff; color: var(--tinta);
+  font-family: 'Inter', 'Liberation Sans', 'DejaVu Sans', sans-serif;
+  font-size: 15px; line-height: 1.65;
+  line-break: strict; word-break: normal; overflow-wrap: break-word;
+}
+@media screen {
+  html { height: auto; display: flex; justify-content: center; background: #ffffff; }
+  body { transform-origin: top center; margin: 20px auto; box-shadow: 0 0 40px rgba(0,0,0,0.35); }
+}
+
+/* ---------- Portada ---------- */
+.cover {
+  width: 720px; height: 1020px; box-sizing: border-box;
+  break-after: page; overflow: hidden; position: relative;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 60px 64px;
+}
+.cover-circulos { position: absolute; top: 70px; right: 58px; }
+.cover-tag {
+  color: var(--rojo); font-size: 12px; font-weight: 700;
+  letter-spacing: 3.5px; text-transform: uppercase; margin-bottom: 26px;
+}
+.cover-title { font-size: 92px; font-weight: 900; line-height: 1.02; letter-spacing: -2.5px; margin: 0 0 22px; }
+.cover-sub { font-size: 21px; font-weight: 500; color: var(--tinta); line-height: 1.45; margin: 0 0 36px; }
+.cover-line { width: 56px; height: 3px; background: var(--rojo); margin-bottom: 36px; }
+.cover-summary { font-size: 15.5px; color: var(--gris); line-height: 1.75; max-width: 520px; }
+.cover-footer {
+  position: absolute; left: 64px; right: 64px; bottom: 58px;
+  border-top: 1px solid var(--borde); padding-top: 14px;
+  display: flex; justify-content: space-between;
+  font-size: 11.5px; color: var(--gris); letter-spacing: 1px; text-transform: uppercase;
+}
+
+/* ---------- Cuerpo ---------- */
+.main-content { padding: 58px 65px 40px; }
+
+.chapter-header { break-after: avoid; break-inside: avoid; margin-top: 28px; }
+.chapter-header:first-child { margin-top: 0; }
+.cap-tag { color: var(--rojo); font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; }
+h2 { font-size: 26px; font-weight: 800; margin: 5px 0 0; letter-spacing: -0.3px; break-after: avoid; line-height: 1.25; }
+.divider { height: 2px; background: var(--tinta); width: 44px; margin: 12px 0 16px; }
+p { margin: 0 0 12px; text-align: left; }
+p:last-child { margin-bottom: 0; }
+strong { font-weight: 700; }
+
+.card {
+  background: var(--suave); border: 1px solid var(--borde); border-left: 3px solid var(--rojo);
+  border-radius: 8px; padding: 15px 18px; margin: 0 0 14px; break-inside: avoid;
+}
+.card h3 { font-size: 14.5px; margin: 0 0 6px; font-weight: 700; }
+.card p { font-size: 14px; color: var(--tinta); margin: 0; }
+.card .nota { color: var(--gris); }
+
+.pasos { margin: 2px 0 14px; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li { position: relative; padding: 0 0 12px 46px; break-inside: avoid; counter-increment: paso; }
+.pasos li::before {
+  content: counter(paso); position: absolute; left: 0; top: 1px;
+  width: 29px; height: 29px; border: 2px solid var(--rojo); border-radius: 50%;
+  color: var(--rojo); font-weight: 800; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.pasos li b { display: block; font-size: 15px; }
+.pasos li span { font-size: 14px; color: var(--gris); }
+
+figure.shot { margin: 4px 0 14px; break-inside: avoid; }
+figure.shot img {
+  width: 100%; max-height: 420px; object-fit: contain;
+  border: 1px solid var(--borde); border-radius: 8px; display: block; background: #ffffff;
+}
+figcaption { font-size: 12px; color: var(--gris); margin-top: 7px; line-height: 1.5; }
+figcaption b { color: var(--tinta); font-weight: 700; }
+
+kbd {
+  font-family: 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 12px;
+  background: #f1eceb; border: 1px solid var(--borde); border-bottom-width: 2px;
+  border-radius: 5px; padding: 1px 6px; white-space: nowrap;
+}
+
+table.atajos { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.atajos th {
+  text-align: left; border-bottom: 2px solid var(--tinta); padding: 6px 8px;
+  font-size: 11.5px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--tinta);
+}
+table.atajos td { border-bottom: 1px solid var(--borde); padding: 7px 8px; vertical-align: top; }
+table.atajos tr { break-inside: avoid; }
+table.atajos td:first-child { white-space: nowrap; }
+
+/* ---------- Cierre ---------- */
+.ending {
+  width: 720px; height: 1020px; box-sizing: border-box;
+  break-before: page; overflow: hidden; position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 60px;
+}
+.ending-circulos { position: absolute; bottom: 90px; right: 80px; }
+.ending-title { font-size: 58px; font-weight: 900; letter-spacing: -1.5px; margin: 0 0 18px; }
+.ending-line { width: 56px; height: 3px; background: var(--rojo); margin: 0 0 22px; }
+.ending-text { font-size: 15px; color: var(--gris); max-width: 430px; line-height: 1.75; }
+.ending-meta {
+  position: absolute; bottom: 58px; left: 0; right: 0; text-align: center;
+  font-size: 11.5px; color: var(--gris); letter-spacing: 1.5px; text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<div class="cover">
+  <svg class="cover-circulos" width="150" height="150" viewBox="0 0 150 150" fill="none">
+    <circle cx="62" cy="62" r="44" stroke="#E60000" stroke-width="0.7" opacity="0.18"/>
+    <circle cx="74" cy="70" r="44" stroke="#E60000" stroke-width="0.7" opacity="0.30"/>
+    <circle cx="86" cy="78" r="44" stroke="#E60000" stroke-width="0.7" opacity="0.45"/>
+    <circle cx="128" cy="34" r="5" fill="#E60000" opacity="0.55"/>
+  </svg>
+  <div class="cover-tag">Guía de uso · Noviembre 2026</div>
+  <h1 class="cover-title">Te Reparo</h1>
+  <div class="cover-sub">Manual de la aplicación para la gestión de talleres y punto de venta</div>
+  <div class="cover-line"></div>
+  <div class="cover-summary">
+    Todo lo que el equipo necesita para trabajar cada día: vender y cobrar en CUP, USD o EUR,
+    llevar el inventario de los talleres República y La Caridad, atender garantías y devoluciones,
+    y liquidar el pago de los operarios al cierre. Escrito sin términos técnicos, paso a paso
+    y con imágenes reales de la aplicación.
+  </div>
+  <div class="cover-footer">
+    <span>Manual para el equipo</span>
+    <span>Talleres República · La Caridad</span>
+  </div>
+</div>
+
+<!-- ============ CUERPO ============ -->
+<div class="main-content">
+
+  <!-- CAP 1 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 1</div>
+    <h2>¿Qué es Te Reparo?</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Te Reparo es la aplicación que reemplaza el cuaderno, la calculadora y el ticket escrito a mano
+  del taller. Sirve para vender en el mostrador, llevar la cuenta de cada pieza que entra y sale,
+  atender las garantías de los clientes y saber exactamente cuánto se le debe pagar a cada operario
+  al final del día. Todo queda guardado con fecha y con el nombre de quien lo hizo, así que nunca
+  más habrá que discutir un número: la aplicación lo tiene.</p>
+  <p>La aplicación maneja dos talleres al mismo tiempo: <strong>Te Reparo - República</strong> y
+  <strong>Te Reparo - La Caridad</strong>. Cada uno tiene su propio inventario y sus propias ventas,
+  aunque comparten la misma lista de clientes, las mismas tasas de cambio y el mismo equipo. El
+  dinero se trabaja en tres monedas: pesos cubanos (CUP), dólares (USD) y euros (EUR), y se puede
+  cobrar en efectivo, por transferencia o por Zelle, incluso mezclando varias formas de pago en una
+  misma venta.</p>
+  <div class="card">
+    <h3>Lo que ya no tendrá que hacer a mano</h3>
+    <p>Anotar ventas en cuaderno, calcular a cuánto sale un dólar, acordarse de cuánto se le debe a
+    cada técnico, recontar el almacén para saber qué falta, o escribir tickets a mano. La aplicación
+    descuenta el stock al vender, convierte las monedas con la tasa del día y hace el cálculo del
+    pago de cada operario automáticamente.</p>
+  </div>
+
+  <!-- CAP 2 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 2</div>
+    <h2>Entrar a la aplicación</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Abra la aplicación en el navegador del ordenador del mostrador. Verá una pantalla sencilla con
+  dos casillas: <strong>Usuario</strong> y <strong>Contraseña</strong>. Escriba los datos que le
+  dio el administrador y pulse <strong>Ingresar</strong>. Entra directo a la pantalla de inicio del
+  taller que le corresponda.</p>
+  <figure class="shot">
+    <img src="capturas/00-login.png" alt="Pantalla de entrada">
+    <figcaption><b>La pantalla de entrada.</b> Solo pide usuario y contraseña. Si no puede entrar,
+    pida al administrador que verifique su usuario en Configuración → Usuarios.</figcaption>
+  </figure>
+  <p>Cada persona del taller tiene su propio usuario, y eso importa: todo lo que se haga en la
+  aplicación queda firmado con el nombre de quien entró, tanto las ventas como los cambios de
+  inventario. Por eso no se comparten contraseñas — si un día cambia de turno, cada uno entra con
+  lo suyo y la cuenta queda clara. Hay tres tipos de usuario: el <strong>administrador</strong>,
+  que puede ver y cambiar todo; el <strong>vendedor</strong> del local, que ve su taller y vende;
+  y la <strong>vendedora en línea</strong>, que puede facturar en cualquiera de los dos talleres.</p>
+  <div class="card">
+    <h3>Primer día de trabajo</h3>
+    <p class="nota">Pida al administrador su usuario y su contraseña. Al terminar su turno, pulse
+    su nombre arriba a la derecha y luego <b>Cerrar sesión</b>, para que el siguiente compañero
+    entre con su propio usuario.</p>
+  </div>
+
+  <!-- CAP 3 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 3</div>
+    <h2>La pantalla de inicio: el Panel del día</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Al entrar, lo primero que se ve es el <strong>Panel del día</strong>: una foto de cómo va el
+  taller hoy. Arriba muestra las <strong>ventas del día</strong> con el total en CUP y la cantidad
+  de ventas; debajo, cuánto se está debiendo pagar a los operarios por lo vendido hoy; luego el
+  <strong>stock bajo</strong>, es decir, cuántos productos llegaron a su cantidad mínima y hay que
+  reponer; y el <strong>más vendido</strong> del día. Más abajo aparecen las ventas por taller y
+  el desglose por forma de pago y moneda, útil para cuadrar la caja antes de cerrar.</p>
+  <figure class="shot">
+    <img src="capturas/01-panel.png" alt="Panel del día">
+    <figcaption><b>El Panel del día</b> resume todo lo de hoy: ventas, pagos a operarios, productos
+    en mínimo y lo más vendido. Con el botón <b>CSV</b> se descarga el resumen para enviarlo o
+    imprimirlo.</figcaption>
+  </figure>
+  <p>En la barra superior hay tres cosas más que conviene conocer. El selector <strong>Taller
+  activo</strong> sirve para cambiar entre República y La Caridad (el administrador y la vendedora
+  en línea pueden hacerlo; los vendedores del local trabajan siempre en su taller). El icono de sol
+  y luna cambia entre modo claro y oscuro, según la luz del local. Y a la derecha está su nombre de
+  usuario con la opción de cerrar sesión al terminar el turno.</p>
+
+  <!-- CAP 4 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 4</div>
+    <h2>Vender paso a paso</h2>
+    <div class="divider"></div>
+  </div>
+  <p>El corazón de la aplicación es el <strong>Punto de venta</strong>, que se abre con
+  <kbd>Alt</kbd>+<kbd>2</kbd> desde cualquier pantalla. La venta completa se hace en menos de un
+  minuto, con o sin lector de códigos de barras, y así de simple:</p>
+  <ol class="pasos">
+    <li><b>Escanear o buscar el producto</b><span>Pase el lector por el código de barras y el
+    producto salta al ticket al instante. Si no hay lector a mano, escriba el nombre o el código
+    en el buscador y pulse Enter. La tecla <kbd>F2</kbd> lleva el cursor al buscador desde
+    cualquier lugar.</span></li>
+    <li><b>Ajustar las líneas</b><span>Con las flechas <kbd>↑</kbd> <kbd>↓</kbd> se elige una línea;
+    <kbd>+</kbd> y <kbd>−</kbd> cambian la cantidad, y <kbd>Ctrl</kbd>+<kbd>Supr</kbd> quita la
+    línea. Para anotar el IMEI, la falla o el color del equipo use <kbd>Ctrl</kbd>+<kbd>N</kbd>, y
+    si hay que cambiar el precio de una pieza autorizada, <kbd>Ctrl</kbd>+<kbd>E</kbd>.</span></li>
+    <li><b>Poner el cliente (opcional)</b><span>Con <kbd>F8</kbd> se busca o se crea el cliente.
+    No es obligatorio — si no se pone, la venta queda "Consumidor final" —, pero conviene para las
+    garantías y para ver el historial de compra de cada cliente.</span></li>
+    <li><b>Cobrar</b><span>Con <kbd>F9</kbd> se abre la ventana de cobro: se elige la forma de pago
+    (efectivo, transferencia o Zelle) y la moneda (CUP, USD o EUR). Se pueden registrar varios pagos
+    en una misma venta, por ejemplo la mitad en efectivo y la mitad por Zelle, y la app marca
+    <strong>Cubierto</strong> cuando el total está completo.</span></li>
+    <li><b>Confirmar e imprimir</b><span>Con <kbd>Enter</kbd> la venta queda registrada, el
+    inventario se descuenta solo y aparece el ticket listo para imprimir en la impresora de 58&nbsp;mm.
+    Si el cliente no quiere ticket, se cierra la ventana y listo.</span></li>
+  </ol>
+  <figure class="shot">
+    <img src="capturas/02-pos-carrito.png" alt="Punto de venta con un producto en el ticket">
+    <figcaption><b>Venta en curso.</b> El producto escaneado aparece en el ticket de la derecha con
+    su precio y su moneda. El botón <b>Cobrar (F9)</b> está siempre abajo a la derecha.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="capturas/03-cobro.png" alt="Ventana de cobro">
+    <figcaption><b>La ventana de cobro.</b> Aquí se eligen las formas de pago y las monedas. La app
+    muestra cuánto falta o si ya está <b>cubierto</b>, y convierte todo a CUP con la tasa vigente
+    del día.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="capturas/04-ticket.png" alt="Ticket listo para imprimir">
+    <figcaption><b>Ticket listo.</b> Tras confirmar aparece el ticket con el código de la venta
+    (V000038 en el ejemplo). Ese código sirve después para buscar la venta, hacer una devolución o
+    atender una garantía.</figcaption>
+  </figure>
+  <div class="card">
+    <h3>Truco para horas de movimiento</h3>
+    <p class="nota">Con <kbd>F4</kbd> se abre una venta nueva en blanco sin cerrar la anterior, y con
+    <kbd>Ctrl</kbd>+<kbd>Tab</kbd> se salta entre las ventas abiertas. Así puede atender a dos
+    clientes a la vez sin perder nada.</p>
+  </div>
+
+  <!-- CAP 5 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 5</div>
+    <h2>El inventario: saber qué hay y qué falta</h2>
+    <div class="divider"></div>
+  </div>
+  <p>El <strong>Inventario</strong> (<kbd>Alt</kbd>+<kbd>3</kbd>) es la lista de todo lo que existe
+  en el taller activo, con su cantidad, su precio y su categoría. Arriba tiene filtros para
+  encontrar cualquier cosa en segundos: por categoría (audífonos, micas, cargadores…), por tipo
+  (producto de venta o servicio técnico) y el más importante en el día a día: <strong>Solo stock
+  bajo</strong>, que muestra únicamente lo que llegó a su cantidad mínima y hay que reponer.</p>
+  <figure class="shot">
+    <img src="capturas/05-inventario.png" alt="Lista de inventario">
+    <figcaption><b>El inventario del taller.</b> Cada fila es un producto con sus botones de
+    acción: entrada de mercancía, baja, traspaso a otro taller, historial e etiqueta.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="capturas/06-inventario-stock-bajo.png" alt="Filtro de stock bajo">
+    <figcaption><b>Con el filtro "Solo stock bajo"</b> solo aparecen los productos que están en su
+    mínimo. Es la lista de compras del taller: revísela cada mañana antes de que lleguen los
+    clientes.</figcaption>
+  </figure>
+  <p>Cada producto tiene cinco acciones en su fila. <strong>Entrada</strong> registra mercancía que
+  llega (una compra, un envío). <strong>Baja</strong> descuenta lo que se dañó o se perdió, con su
+  motivo. <strong>Transferir</strong> manda unidades al otro taller. <strong>Historial</strong>
+  muestra todos los movimientos de ese producto, uno por uno, con fecha y responsable. Y
+  <strong>Etiqueta</strong> imprime su código de barras para pegarlo en la bolsa o la gaveta.</p>
+  <figure class="shot">
+    <img src="capturas/08-producto-nuevo.png" alt="Formulario de nuevo producto">
+    <figcaption><b>Dar de alta un producto.</b> Se escribe una sola vez: código, nombre, precio y
+    moneda, costo, cantidad mínima de aviso, días de garantía y cómo se le paga al operario que lo
+    venda (monto fijo o porcentaje).</figcaption>
+  </figure>
+  <div class="card">
+    <h3>Los servicios también viven aquí</h3>
+    <p class="nota">Las reparaciones y los servicios técnicos se registran como productos de tipo
+    "servicio": cambio de mica, instalación de software, etc. Así se venden igual que una pieza,
+    pero sin manejar cantidad, y con el técnico que lo atiende anotado en la línea de la venta.</p>
+  </div>
+
+  <!-- CAP 6 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 6</div>
+    <h2>Traspasar mercancía entre talleres</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Cuando a La Caridad le falta una pieza que República tiene, no hace falta llamar ni anotar en
+  papel: en el inventario del taller que entrega, se pulsa <strong>Transferir</strong> en la fila
+  del producto, se elige el taller de destino y la cantidad, y se confirma. La aplicación descuenta
+  las unidades en el taller que entrega y las suma en el que recibe, en el mismo instante.</p>
+  <figure class="shot">
+    <img src="capturas/07-traspaso.png" alt="Ventana de traspaso entre talleres">
+    <figcaption><b>Traspaso en marcha.</b> Se elige destino y cantidad. Ambos talleres quedan
+    cuadrados al momento y el movimiento queda en el historial con fecha y responsable.</figcaption>
+  </figure>
+  <p>El movimiento queda registrado en el historial de ambos talleres, así que si más adelante hay
+  una duda sobre dónde está el teléfono de un cliente o quién mandó qué, la respuesta está en la
+  aplicación, no en la memoria de nadie. Conviene que traspase siempre la persona que entrega, para
+  que el registro quede a su nombre.</p>
+
+  <!-- CAP 7 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 7</div>
+    <h2>Ventas y devoluciones</h2>
+    <div class="divider"></div>
+  </div>
+  <p>En <strong>Ventas</strong> (<kbd>Alt</kbd>+<kbd>4</kbd>) está el historial completo de todo lo
+  vendido en el taller: cada venta con su código, fecha, cliente, vendedor, estado y total. Los
+  filtros de arriba permiten ver solo un período de fechas, un estado o una forma de pago, y el
+  botón <strong>Exportar CSV</strong> descarga la lista tal cual para abrirla en Excel o enviarla.
+  Desde la columna de acciones de cada venta se puede volver a ver e imprimir el ticket.</p>
+  <figure class="shot">
+    <img src="capturas/09-ventas.png" alt="Historial de ventas">
+    <figcaption><b>El historial de ventas.</b> Todo queda aquí, de la más reciente a la más antigua.
+    El código de la venta (V000038…) es la llave para buscarla después.</figcaption>
+  </figure>
+  <p>Si un cliente devuelve un producto, se usa <strong>Devoluciones</strong>: se escribe el código
+  de la venta (el que aparece en su ticket) y la aplicación muestra qué se compró. Se marca lo que
+  se devuelve y el motivo, y al confirmar la aplicación hace tres cosas a la vez: devuelve el
+  dinero a la cuenta del día, descuenta la comisión del operario que vendió, y manda el producto al
+  estante de <strong>defectuosos</strong> — nunca de vuelta a la góndola de venta.</p>
+  <figure class="shot">
+    <img src="capturas/10-devoluciones.png" alt="Pantalla de devoluciones">
+    <figcaption><b>Para devolver hay que tener el ticket</b> (o al menos su código V0000xx). Pida
+    siempre el ticket al cliente: sin él no se puede procesar la devolución.</figcaption>
+  </figure>
+
+  <!-- CAP 8 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 8</div>
+    <h2>Garantías sin discusiones</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Todo lo que se vende con días de garantía aparece solo en la sección <strong>Garantías</strong>:
+  la venta, el producto, el cliente, la fecha en que vence y si está <strong>vigente</strong> o
+  vencida. Cuando un cliente llega con una reclamación, se busca su venta en la tabla y se pulsa
+  <strong>Reclamar</strong> directamente en la fila, eligiendo si fue una <strong>reparación</strong>
+  (se arregló el equipo) o un <strong>reemplazo</strong> (se cambió la pieza). El reclamo queda
+  anotado con su fecha, y la aplicación descuenta la pieza usada si corresponde.</p>
+  <figure class="shot">
+    <img src="capturas/11-garantias.png" alt="Sección de garantías">
+    <figcaption><b>La tabla de garantías.</b> Muestra qué se vendió con garantía, cuándo vence y
+    cuántos reclamos ha tenido. Si la venta no aparece arriba, búsquela por su código V0000xx.</figcaption>
+  </figure>
+  <p>Esta tabla resuelve el clásico "eso no tiene garantía": si el producto se vendió con garantía
+  y no ha vencido, aquí se ve con nombre y apellido del cliente. Si venció hace tres días, también
+  se ve — y así la conversación con el cliente es más fácil para todos.</p>
+
+  <!-- CAP 9 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 9</div>
+    <h2>Liquidaciones: el pago a los operarios</h2>
+    <div class="divider"></div>
+  </div>
+  <p>Al final del día llega la parte que más dolores de cabeza quitó: la sección
+  <strong>Liquidaciones</strong> (<kbd>Alt</kbd>+<kbd>6</kbd>) calcula automáticamente cuánto se le
+  debe pagar a cada operario del taller por el día, según las reglas de cada rama. Los vendedores
+  del local cobran por lo que vendió el taller entre todos; los técnicos cobran por las líneas que
+  atendieron personalmente; la vendedora en línea cobra por sus propias ventas; y la administración
+  cobra un porcentaje de lo vendido en el día, si el administrador lo tiene configurado.</p>
+  <figure class="shot">
+    <img src="capturas/12-liquidaciones.png" alt="Liquidación diaria de operarios">
+    <figcaption><b>La liquidación del día.</b> Arriba, lo vendido en el día y el total a pagar a los
+    operarios. Abajo, el desglose operario por operario con la regla que se le aplicó y su
+    detalle.</figcaption>
+  </figure>
+  <p>Mientras el día avanza, la liquidación está <strong>abierta</strong> y se recalcula sola con
+  cada venta: no hay que esperar a nadie para ver cómo va. Cuando el día termina, el administrador
+  pulsa <strong>Cerrar liquidación</strong> y entonces el número queda fijo, ya no cambia aunque se
+  venda algo más, y la aplicación genera el comprobante de pago de cada operario para imprimirlo o
+  enviarlo. Cada pago queda con su número de comprobante, así que nunca se repite ni se pierde.</p>
+  <div class="card">
+    <h3>Cuándo cerrar el día</h3>
+    <p class="nota">Lo cómodo: cerrar la liquidación al terminar el turno, después de la última
+    venta y de cuadrar la caja. El día de liquidación corre de doce de la noche a doce de la noche,
+    igual que el panel y los reportes.</p>
+  </div>
+
+  <!-- CAP 10 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 10</div>
+    <h2>Configuración: la oficina del administrador</h2>
+    <div class="divider"></div>
+  </div>
+  <p>La sección <strong>Configuración</strong> (<kbd>Alt</kbd>+<kbd>7</kbd>) solo la ve el
+  administrador, y está organizada en pestañas para no perderse. En <strong>Talleres</strong> se
+  dan de alta o editan los talleres. En <strong>Usuarios</strong> se crea el acceso de cada
+  persona, se le restablece la contraseña o se le desactiva cuando se va. En <strong>Operarios</strong>
+  se define la rama de cada uno (vendedor, informático, electrónico, administración) y en qué
+  talleres trabaja, que es de donde salen las reglas de su pago.</p>
+  <p>Las <strong>Tasas de cambio</strong> merecen atención cada mañana: aquí se actualiza a cuánto
+  está el dólar y el euro respecto al CUP (por ejemplo, USD a 440 y EUR a 470). Todo lo que se
+  cobra en divisas ese día se convierte con esa tasa, así que conviene ponerla fresca antes de
+  abrir el taller. Cada cambio queda en el historial con su responsable.</p>
+  <figure class="shot">
+    <img src="capturas/13-configuracion.png" alt="Configuración del administrador">
+    <figcaption><b>La Configuración.</b> Pestañas de talleres, usuarios, operarios, tasas de cambio,
+    plantillas de tickets y ajustes; y arriba, el botón para descargar el respaldo completo.</figcaption>
+  </figure>
+  <p>En <strong>Plantillas de Tickets</strong> se preparan los textos que salen impresos — recepción
+  de equipo, venta de accesorio — para no escribirlos a mano cada vez. En <strong>Ticket y
+  ajustes</strong> se define el ancho del papel (58 o 80 mm), el encabezado y el pie del ticket, y
+  el porcentaje que cobra la administración por el día. Y muy importante: el botón
+  <strong>Exportar respaldo (JSON)</strong> descarga una copia completa de todos los datos de la
+  aplicación en un solo archivo, para guardarla en un pincho o enviarla. Hágalo al menos una vez a
+  la semana; es la póliza de seguro del negocio.</p>
+  <div class="card">
+    <h3>Todo queda anotado</h3>
+    <p class="nota">La sección <b>Auditoría</b> (solo administradores) guarda cada acción que se
+    hace en la aplicación: quién vendió, quién cambió una tasa, quién dio de baja una pieza. No se
+    puede editar ni borrar desde la aplicación, así que la cuenta siempre cuadra.</p>
+  </div>
+
+  <!-- CAP 11 -->
+  <div class="chapter-header">
+    <div class="cap-tag">Capítulo 11</div>
+    <h2>Atajos de teclado y rutina diaria</h2>
+    <div class="divider"></div>
+  </div>
+  <p>La aplicación está pensada para trabajar sin quitar las manos del teclado. Los atajos más
+  usados son estos; la lista completa —y siempre actualizada— se abre dentro de la aplicación con
+  <kbd>Shift</kbd>+<kbd>?</kbd> o <kbd>F1</kbd>.</p>
+  <table class="atajos">
+    <thead>
+      <tr><th>Teclas</th><th>Qué hacen</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>7</kbd></td><td>Saltar entre secciones: Panel, Punto de venta, Inventario, Ventas, Clientes, Liquidaciones, Configuración.</td></tr>
+      <tr><td><kbd>F2</kbd></td><td>Posicionarse en el buscador de productos (Punto de venta).</td></tr>
+      <tr><td><kbd>F4</kbd></td><td>Abrir una venta nueva en blanco.</td></tr>
+      <tr><td><kbd>F8</kbd></td><td>Buscar o crear el cliente de la venta.</td></tr>
+      <tr><td><kbd>F9</kbd></td><td>Cobrar la venta en curso.</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd> · <kbd>+</kbd> <kbd>−</kbd></td><td>Elegir una línea del ticket y cambiar su cantidad.</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Anotar IMEI, falla o color en la línea elegida.</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Cambiar el precio de la línea elegida (autorizado).</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Alternar entre las ventas abiertas.</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>?</kbd></td><td>Ver la lista completa de atajos.</td></tr>
+    </tbody>
+  </table>
+  <p>Y para que el taller funcione redondo, una rutina corta: <strong>por la mañana</strong>,
+  actualizar las tasas de cambio y revisar el stock bajo para saber qué reponer.
+  <strong>Durante el día</strong>, vender con el punto de venta y anotar cliente en las ventas con
+  garantía. <strong>Al cerrar</strong>, cuadrar la caja con el panel, cerrar la liquidación y
+  descargar el respaldo si toca. Cinco minutos que evitan horas de revisiones.</p>
+
+</div>
+
+<!-- ============ CIERRE ============ -->
+<div class="ending">
+  <svg class="ending-circulos" width="130" height="130" viewBox="0 0 130 130" fill="none">
+    <circle cx="55" cy="55" r="38" stroke="#E60000" stroke-width="0.7" opacity="0.20"/>
+    <circle cx="66" cy="62" r="38" stroke="#E60000" stroke-width="0.7" opacity="0.35"/>
+    <circle cx="77" cy="69" r="38" stroke="#E60000" stroke-width="0.7" opacity="0.5"/>
+  </svg>
+  <div class="ending-title">Buenas ventas.</div>
+  <div class="ending-line"></div>
+  <div class="ending-text">
+    Cualquier duda que surja en el mostrador, recuerde: dentro de la aplicación, la combinación
+    <kbd>Shift</kbd>+<kbd>?</kbd> abre la lista completa de atajos de teclado, y el administrador
+    del taller siempre puede ayudar desde Configuración.
+  </div>
+  <div class="ending-meta">Te Reparo · Guía de uso · Noviembre 2026</div>
+</div>
+
+</body>
+</html>

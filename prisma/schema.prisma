@@ -484,3 +484,29 @@ model AiMensaje {
 
   @@index([conversacionId, createdAt])
 }
+
+// ============================================================
+// Módulo IA (F3, plan §6) — informes generados por plantilla.
+// Los agregados los calcula el servidor con Prisma (cifras exactas) y
+// la IA SOLO redacta el análisis a partir de ellas: nunca inventa
+// números porque los números no los calcula ella. usuarioId/tallerId
+// como String (patrón AuditLog/AiConversacion) para no tocar modelos
+// existentes. tallerId NULL = informe sobre TODOS los talleres
+// (interruptor "incluir todos los talleres" del plan §6).
+model AiInforme {
+  id           String   @id @default(cuid())
+  usuarioId    String // quién lo generó
+  tallerId     String? // null = todos los talleres
+  plantilla    String // VENTAS | TOP_PRODUCTOS | STOCK_MUERTO | RENTABILIDAD | GARANTIAS
+  titulo       String
+  periodoDesde DateTime // inicio civil del período consultado (zona del negocio)
+  periodoHasta DateTime // fin civil (EXCLUSIVO) del período consultado
+  contenidoMd  String // informe redactado por la IA (markdown, exportable)
+  datosJson    String? // agregados calculados por el servidor (reproducibilidad)
+  tokensIn     Int?
+  tokensOut    Int?
+  createdAt    DateTime @default(now())
+
+  @@index([usuarioId, createdAt])
+  @@index([plantilla, createdAt])
+}

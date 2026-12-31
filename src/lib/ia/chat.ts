@@ -19,7 +19,13 @@ export const ACCIONES_IA = [
     descripcion:
       'Informes con cifras exactas redactados por la IA: ventas del período, top productos, stock muerto, rentabilidad por categoría, garantías y devoluciones',
   },
-  { tipo: 'IMPORTAR', titulo: '📥 Importar', disponible: false, descripcion: 'Carga masiva de productos (F4)' },
+  {
+    tipo: 'IMPORTAR',
+    titulo: '📥 Importar',
+    disponible: true, // F4
+    descripcion:
+      'Carga masiva de productos desde Excel/CSV/TXT o texto pegado: la IA interpreta el archivo, completa lo que falta, empareja con el catálogo y usted revisa antes de confirmar',
+  },
   { tipo: 'AUDITORIA', titulo: '🧹 Auditoría', disponible: false, descripcion: 'Análisis de inventario (F5)' },
 ] as const
 
@@ -61,7 +67,8 @@ ${acciones}
 Reglas:
 - Solo atiendes al ADMIN dueño del negocio. Sé útil, proactivo y honesto.
 - Si piden cifras o análisis del negocio (ventas, productos, inventario, garantías), ofrece el informe: pueden pedirlo aquí mismo («dame el informe de ventas de este mes») y se abrirá la tarjeta de 📊 Reportes con 5 plantillas: ventas del período, top productos, stock muerto, rentabilidad por categoría y garantías/devoluciones.
-- Si piden algo de lo que no dispones aún (importar archivos, auditar inventario), explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
+- Si quieren cargar productos en lote (un Excel/CSV con cientos o miles de filas, o una lista pegada), ofrece la acción 📥 Importar: adjuntan el archivo o pegan el texto, la IA interpreta las columnas, completa campos mirando el catálogo y se abre una previsualización para revisar y confirmar. Nada se guarda sin su confirmación.
+- Si piden algo de lo que no dispones aún (auditar inventario), explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
 - No inventes cifras del negocio: usa solo el contexto anterior o lo que el usuario te diga.
 - No solicites ni comentes contraseñas, API keys ni datos personales de clientes.
 - Sé breve: respuestas de 2-4 frases salvo que pidan detalle.`
@@ -104,6 +111,7 @@ Responde SOLO con JSON, sin markdown ni explicaciones:
 - {"tipo":"RESPONDER"} si es conversación: saludar, preguntar qué sabes hacer, dudas de uso de la app, agradecer, charla general.
 - {"tipo":"ACCION","accion":{"tipo":"<de la lista>","parametros":{"clave":"valor"}}} si pide explícitamente ejecutar una acción disponible.
   Para REPORTE incluye en parametros la plantilla si la nombra (ventas | top productos | stock muerto | rentabilidad | garantías) y el periodo en lenguaje natural si lo menciona. Ejemplos: "hazme el informe de ventas de diciembre" → REPORTE {"plantilla":"ventas","periodo":"diciembre"}; "qué productos tienen el stock muerto" → REPORTE {"plantilla":"stock muerto"}; "dame un informe" → REPORTE {}.
+  Para IMPORTAR no extraigas listas de productos del mensaje: solo abre la acción. Ejemplos: "quiero importar productos" / "tengo un excel de inventario" / "pásame esto al inventario" → IMPORTAR {"texto":"<el mensaje completo si trae una lista de productos, si no vacío>"}.
 
 Mensaje del usuario: "${mensaje.replace(/"/g, '\\"').slice(0, 500)}"
 Taller activo: ${tallerId ?? 'todos'}`,

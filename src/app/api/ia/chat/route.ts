@@ -10,7 +10,7 @@ import { db } from '@/lib/db'
 import { route, ApiError, requireAuth } from '@/lib/http'
 import { registrarLog } from '@/lib/audit'
 import { z } from 'zod'
-import { enrutarIntencion, responder, tituloDe, ACCIONES_IA } from '@/lib/ia/chat'
+import { enrutarIntencion, responder, tituloDe, ACCIONES_IA, proveedorConfigurado } from '@/lib/ia/chat'
 import { limiteIaExcedido, registrarLlamadaIa, sumarTokensIa, estadoLlamadasIa } from '@/lib/ia/rate-limit-ia'
 
 const bodySchema = z.object({
@@ -53,8 +53,10 @@ export const POST = route(async (req: NextRequest) => {
     },
   })
 
-  // Enrutar la intención (1ª llamada al proveedor).
-  registrarLlamadaIa(usuario.id)
+  // Enrutar la intención (1ª llamada al proveedor — o el fallback sin
+  // proveedor, que no gasta presupuesto: solo abre la tarjeta).
+  const conProveedor = await proveedorConfigurado()
+  if (conProveedor) registrarLlamadaIa(usuario.id)
   let intencion
   try {
     intencion = await enrutarIntencion(mensaje, tallerId ?? conversacion?.tallerId ?? null)
@@ -119,7 +121,7 @@ export const POST = route(async (req: NextRequest) => {
   }
 
   // RESPONDER → generar respuesta con historial (2ª llamada).
-  registrarLlamadaIa(usuario.id)
+  if (conProveedor) registrarLlamadaIa(usuario.id)
   const historial = await db.aiMensaje.findMany({
     where: { conversacionId: conversacion.id },
     orderBy: { createdAt: 'asc' },

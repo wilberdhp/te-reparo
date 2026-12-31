@@ -510,3 +510,53 @@ model AiInforme {
   @@index([usuarioId, createdAt])
   @@index([plantilla, createdAt])
 }
+
+// ============================================================
+// Módulo IA (F4, plan §8-§9) — importación masiva inteligente.
+// El lote agrupa una carga; sus filas van en tabla propia (no en un JSON
+// gigante) porque con miles de filas hay que paginar en servidor, editar
+// filas sueltas y filtrar por estado sin reescribir megabytes.
+model ImportacionLote {
+  id              String    @id @default(cuid())
+  tallerId        String
+  usuarioId       String
+  conversacionId  String? // tarjeta del chat que lo disparó
+  origen          String // EXCEL | CSV | TXT | PEGADO | CHAT
+  estado          String // ANALIZANDO | BORRADOR | CONFIRMADO | DESCARTADO | ERROR
+  estructuraJson  String? // mapeo detectado/confirmado (hoja, encabezados, columnas)
+  totalFilas      Int       @default(0)
+  chunksTotal     Int       @default(0)
+  chunksHechos    Int       @default(0)
+  resumenJson     String? // totales por estado + resultado de la confirmación
+  createdAt       DateTime  @default(now())
+  confirmadoAt    DateTime?
+
+  filas ImportacionFila[]
+
+  @@index([tallerId, createdAt])
+  @@index([estado, createdAt])
+}
+
+// Una fila por producto: la previsualización persistida y paginable.
+// datosJson = campos normalizados EDITABLES + lista de presentes en el origen;
+// origenJson = valores crudos de la grilla (diff lado a lado / CSV de errores);
+// camposIaJson = qué completó la IA y con qué confianza (punto de color en la UI).
+model ImportacionFila {
+  id          String  @id @default(cuid())
+  loteId      String
+  numero      Int // fila original en el archivo (1-based, sin contar encabezados)
+  estado      String // NUEVO | ACTUALIZA | DUPLICADO | ERROR
+  productoId  String? // match con el catálogo (ACTUALIZA/DUPLICADO)
+  confianza   Decimal? // similitud 0-1 del emparejamiento difuso
+  datosJson   String
+  origenJson  String?
+  camposIaJson String?
+  error       String?
+  incluida    Boolean @default(true)
+  createdAt   DateTime @default(now())
+
+  lote ImportacionLote @relation(fields: [loteId], references: [id], onDelete: Cascade)
+
+  @@index([loteId, estado])
+  @@index([loteId, numero])
+}

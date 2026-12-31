@@ -1,8 +1,8 @@
 'use client'
 // Catálogo de acciones del chat IA para la UI (§4 del plan). Se duplica del
 // servidor (src/lib/ia/chat.ts) a propósito: la UI no debe importar código
-// de servidor (Prisma/crypto). `disponible` se activa por fase: F3 reportes
-// reportes ✅ (F3) e importar ✅ (F4); auditoría pendiente (F5, chip deshabilitado).
+// de servidor (Prisma/crypto). `disponible` se activa por fase: reportes ✅
+// (F3), importar ✅ (F4), auditoría ✅ (F5) y pregunta libre ✅ (F6).
 export const ACCIONES_UI = [
   {
     tipo: 'REPORTE',
@@ -27,6 +27,14 @@ export const ACCIONES_UI = [
     descripcion: 'Análisis de inconsistencias del inventario',
     disponible: true,
     mensajeDisparo: 'Quiero auditar el inventario',
+  },
+  {
+    tipo: 'PREGUNTA',
+    emoji: '❓',
+    titulo: 'Preguntar',
+    descripcion: 'Preguntas puntuales a los datos con consultas de solo lectura',
+    disponible: true,
+    mensajeDisparo: 'Quiero hacerle una pregunta a los datos',
   },
 ] as const
 

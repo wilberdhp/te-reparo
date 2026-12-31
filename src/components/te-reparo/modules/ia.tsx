@@ -13,7 +13,6 @@
 //    Imprimir/PDF (misma mecánica .solo-impresion de los tickets).
 //  · El historial lateral lista también los informes generados.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +34,8 @@ import { fmtFechaHora } from '@/lib/formato'
 import { ACCIONES_UI, PLANTILLAS_UI, plantillaDeTexto, rangoDeTexto, hoyEtiqueta, type PlantillaUI } from './ia-acciones'
 import { TarjetaImportar, type PayloadImportar, type ResumenImportacion } from './ia-importar'
 import { TarjetaAuditoria, type PayloadAuditoria } from './ia-auditoria'
+import { TarjetaPregunta, type PayloadPregunta } from './ia-pregunta'
+import { InformeMarkdown } from './ia-markdown'
 
 /** Payload de la tarjeta REPORTE en un AiMensaje. */
 interface PayloadReporte {
@@ -46,9 +47,21 @@ interface PayloadReporte {
   desde?: string
   hasta?: string
   todosLosTalleres?: boolean
+  pregunta?: string // informes LIBRE (F6): la pregunta que lo originó
 }
 
-type PayloadTarjeta = Omit<PayloadReporte, 'estado'> & PayloadImportar & PayloadAuditoria
+/** Estado de tarjeta: la unión de los estados de todas las tarjetas
+ *  (REPORTE/IMPORTAR/AUDITORIA/PREGUNTA usan ciclos de vida distintos). */
+type EstadoTarjeta =
+  | NonNullable<PayloadReporte['estado']>
+  | NonNullable<PayloadImportar['estado']>
+  | NonNullable<PayloadAuditoria['estado']>
+  | NonNullable<PayloadPregunta['estado']>
+
+type PayloadTarjeta = Omit<PayloadReporte, 'estado'> &
+  Omit<PayloadImportar, 'estado'> &
+  Omit<PayloadAuditoria, 'estado'> &
+  Omit<PayloadPregunta, 'estado'> & { estado?: EstadoTarjeta }
 
 interface Mensaje {
   id?: string
@@ -68,8 +81,10 @@ interface ConversacionResumen {
 
 interface InformeResumen {
   id: string
-  titulo: string
+  tipo: 'PLANTILLA' | 'LIBRE'
   plantilla: string
+  titulo: string
+  pregunta?: string | null
   taller: string
   generadoPor: string
   createdAt: string
@@ -282,7 +297,18 @@ export function Ia() {
   /** Abre un informe guardado (vista en el chat; no gasta llamadas de IA). */
   async function abrirInforme(id: string) {
     try {
-      const res = await api.get<{ informe: { id: string; titulo: string; plantilla: string; contenidoMd: string; createdAt: string } }>(`/api/ia/reportes/${id}`)
+      const res = await api.get<{
+        informe: {
+          id: string
+          tipo: 'PLANTILLA' | 'LIBRE'
+          plantilla: string
+          titulo: string
+          pregunta?: string | null
+          contenidoMd: string
+          createdAt: string
+        }
+      }>(`/api/ia/reportes/${id}`)
+      const libre = res.informe.tipo === 'LIBRE'
       setMensajes((m) => [
         ...m,
         {
@@ -290,7 +316,13 @@ export function Ia() {
           rol: 'ASSISTANT',
           contenido: res.informe.contenidoMd,
           tipoTarjeta: 'REPORTE',
-          payload: { estado: 'GENERADO', informeId: res.informe.id, titulo: res.informe.titulo, plantilla: res.informe.plantilla },
+          payload: {
+            estado: 'GENERADO',
+            informeId: res.informe.id,
+            titulo: res.informe.titulo,
+            plantilla: res.informe.plantilla,
+            ...(libre ? { pregunta: res.informe.pregunta ?? res.informe.titulo } : {}),
+          },
           createdAt: res.informe.createdAt,
         },
       ])
@@ -385,8 +417,9 @@ export function Ia() {
                     <BrainCircuit className="h-10 w-10 mx-auto text-muted-foreground/40" />
                     <p className="font-medium">Pregúnteme lo que quiera del negocio</p>
                     <p className="text-sm text-muted-foreground">
-                      Puede pedirme un informe («dame el informe de ventas de este mes»), ayuda con la
-                      app, o usar los botones de abajo. Cada conversación queda guardada en el historial.
+                      Puede pedirme un informe («dame el informe de ventas de este mes»), preguntarme
+                      algo puntual de los datos («¿qué producto se vendió más la semana pasada?»),
+                      o usar los botones de abajo. Cada conversación queda guardada en el historial.
                     </p>
                   </div>
                 </div>
@@ -420,6 +453,14 @@ export function Ia() {
                         tallerId={tallerActual?.id}
                         conversacionId={conversacionId}
                         onRefrescarHistorial={() => void cargarHistorial()}
+                      />
+                    ) : m.tipoTarjeta === 'PREGUNTA' ? (
+                      <TarjetaPregunta
+                        mensaje={m}
+                        tallerId={tallerActual?.id}
+                        conversacionId={conversacionId}
+                        onImprimir={(titulo, contenido) => setInformeParaImprimir({ titulo, contenido })}
+                        onFin={() => void cargarHistorial()}
                       />
                     ) : m.tipoTarjeta ? (
                       <TarjetaAccion tipo={m.tipoTarjeta} payload={m.payload} />
@@ -553,7 +594,10 @@ export function Ia() {
                 className="rounded-lg px-2 py-2 text-sm cursor-pointer hover:bg-accent"
                 onClick={() => void abrirInforme(inf.id)}
               >
-                <p className="truncate font-medium">{inf.titulo}</p>
+                <p className="truncate font-medium flex items-center gap-1.5">
+                  {inf.tipo === 'LIBRE' && <span aria-hidden className="text-xs">❓</span>}
+                  {inf.titulo}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {inf.taller} · {fmtFechaHora(inf.createdAt)}
                 </p>
@@ -706,42 +750,17 @@ function BurbujaReporte({
           >
             <Printer className="h-3.5 w-3.5 mr-1" /> Imprimir / PDF
           </Button>
-          {payload.desde && (
+          {payload.pregunta ? (
+            <span className="text-[11px] text-muted-foreground self-center max-w-[220px] truncate" title={payload.pregunta}>
+              ❓ {payload.pregunta}
+            </span>
+          ) : payload.desde ? (
             <span className="text-[11px] text-muted-foreground self-center">
               {payload.todosLosTalleres ? 'todos los talleres · ' : ''}{payload.desde} → {payload.hasta}
             </span>
-          )}
+          ) : null}
         </div>
       )}
-    </div>
-  )
-}
-
-/** Render de markdown del informe (títulos, listas, tablas y negritas). */
-function InformeMarkdown({ contenido }: { contenido: string }) {
-  return (
-    <div className="text-sm leading-relaxed prose-sm max-w-none break-words">
-      <ReactMarkdown
-        components={{
-          h2: (p) => <p className="font-bold text-[15px] mt-3 mb-1 first:mt-0" {...p} />,
-          h3: (p) => <p className="font-semibold mt-2 mb-1" {...p} />,
-          p: (p) => <p className="mb-2 last:mb-0" {...p} />,
-          ul: (p) => <ul className="list-disc pl-5 mb-2 space-y-0.5" {...p} />,
-          ol: (p) => <ol className="list-decimal pl-5 mb-2 space-y-0.5" {...p} />,
-          li: (p) => <li className="marker:text-muted-foreground" {...p} />,
-          strong: (p) => <strong className="font-semibold" {...p} />,
-          table: (p) => (
-            <div className="overflow-x-auto mb-2">
-              <table className="w-full text-xs border-collapse" {...p} />
-            </div>
-          ),
-          th: (p) => <th className="border border-border bg-muted/60 px-2 py-1 text-left font-semibold" {...p} />,
-          td: (p) => <td className="border border-border px-2 py-1" {...p} />,
-          hr: () => <hr className="my-2 border-border" />,
-        }}
-      >
-        {contenido}
-      </ReactMarkdown>
     </div>
   )
 }
@@ -864,7 +883,7 @@ function descargarMD(titulo: string, contenido: string): void {
   URL.revokeObjectURL(a.href)
 }
 
-/** Tarjeta de acción aún no disponible (🧹 Auditoría F5). */
+/** Tarjeta de acción aún no disponible (fases futuras). */
 function TarjetaAccion({
   tipo,
   payload,

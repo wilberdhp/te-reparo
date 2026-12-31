@@ -497,8 +497,10 @@ model AiInforme {
   id           String   @id @default(cuid())
   usuarioId    String // quién lo generó
   tallerId     String? // null = todos los talleres
-  plantilla    String // VENTAS | TOP_PRODUCTOS | STOCK_MUERTO | RENTABILIDAD | GARANTIAS
+  tipo         String   @default("PLANTILLA") // PLANTILLA (F3, agregados Prisma) | LIBRE (F6, pregunta puntual texto→SQL)
+  plantilla    String // VENTAS | TOP_PRODUCTOS | STOCK_MUERTO | RENTABILIDAD | GARANTIAS | LIBRE
   titulo       String
+  pregunta     String? // pregunta original de los informes LIBRE
   periodoDesde DateTime // inicio civil del período consultado (zona del negocio)
   periodoHasta DateTime // fin civil (EXCLUSIVO) del período consultado
   contenidoMd  String // informe redactado por la IA (markdown, exportable)

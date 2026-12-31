@@ -18,7 +18,8 @@
     "db:start": "bun scripts/pg.ts start",
     "db:stop": "bun scripts/pg.ts stop",
     "db:status": "bun scripts/pg.ts status",
-    "db:migrar-sqlite": "bun scripts/migrar-sqlite-a-postgres.ts"
+    "db:migrar-sqlite": "bun scripts/migrar-sqlite-a-postgres.ts",
+    "db:rol-lectura": "bun scripts/rol-lectura.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.129",

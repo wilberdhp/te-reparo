@@ -33,6 +33,7 @@ import { api } from '@/lib/api-client'
 import { useApp } from '@/lib/store'
 import { fmtFechaHora } from '@/lib/formato'
 import { ACCIONES_UI, PLANTILLAS_UI, plantillaDeTexto, rangoDeTexto, hoyEtiqueta, type PlantillaUI } from './ia-acciones'
+import { TarjetaImportar, type PayloadImportar, type ResumenImportacion } from './ia-importar'
 
 /** Payload de la tarjeta REPORTE en un AiMensaje. */
 interface PayloadReporte {
@@ -46,12 +47,14 @@ interface PayloadReporte {
   todosLosTalleres?: boolean
 }
 
+type PayloadTarjeta = Omit<PayloadReporte, 'estado'> & PayloadImportar
+
 interface Mensaje {
   id?: string
   rol: 'USER' | 'ASSISTANT'
   contenido: string
   tipoTarjeta?: string | null
-  payload?: PayloadReporte | null
+  payload?: PayloadTarjeta | null
   accion?: { tipo: string; parametros?: Record<string, string> } | null
   createdAt?: string
 }
@@ -71,6 +74,17 @@ interface InformeResumen {
   createdAt: string
 }
 
+interface ImportacionResumen {
+  id: string
+  origen: string
+  estado: string
+  taller: string
+  hechoPor: string
+  totalFilas: number
+  resumen: ResumenImportacion | null
+  createdAt: string
+}
+
 export function Ia() {
   const usuario = useApp((s) => s.usuario)
   const tallerActivoId = useApp((s) => s.tallerActivoId)
@@ -84,6 +98,7 @@ export function Ia() {
   const [generandoInforme, setGenerandoInforme] = useState(false)
   const [historial, setHistorial] = useState<ConversacionResumen[]>([])
   const [informes, setInformes] = useState<InformeResumen[]>([])
+  const [importaciones, setImportaciones] = useState<ImportacionResumen[]>([])
   const [panelHistorial, setPanelHistorial] = useState(false)
   const [llamadasRestantes, setLlamadasRestantes] = useState<number | null>(null)
   const [informeParaImprimir, setInformeParaImprimir] = useState<{ titulo: string; contenido: string } | null>(null)
@@ -91,12 +106,14 @@ export function Ia() {
 
   const cargarHistorial = useCallback(async () => {
     try {
-      const [convs, infs] = await Promise.all([
+      const [convs, infs, imps] = await Promise.all([
         api.get<{ conversaciones: ConversacionResumen[] }>('/api/ia/conversaciones'),
         api.get<{ informes: InformeResumen[] }>('/api/ia/reportes'),
+        api.get<{ importaciones: ImportacionResumen[] }>('/api/ia/importar'),
       ])
       setHistorial(convs.conversaciones)
       setInformes(infs.informes)
+      setImportaciones(imps.importaciones)
     } catch {
       // El historial es accesorio: no interrumpir el chat por esto.
     }
@@ -282,6 +299,28 @@ export function Ia() {
     }
   }
 
+  /** Abre una importación del historial como tarjeta del chat. */
+  function abrirImportacion(imp: ImportacionResumen) {
+    setMensajes((m) => [
+      ...m,
+      {
+        id: `imp-${imp.id}`,
+        rol: 'ASSISTANT',
+        contenido: '',
+        tipoTarjeta: 'IMPORTAR',
+        payload: {
+          estado: imp.estado === 'BORRADOR' ? 'REVISION' : imp.estado === 'CONFIRMADO' ? 'CONFIRMADO' : 'FALLO',
+          loteId: imp.id,
+          origen: imp.origen,
+          totalFilas: imp.totalFilas,
+          resumen: imp.resumen ?? undefined,
+        },
+        createdAt: imp.createdAt,
+      },
+    ])
+    setPanelHistorial(false)
+  }
+
   async function borrarConversacion(id: string) {
     try {
       await api.del(`/api/ia/conversaciones?id=${id}`)
@@ -366,6 +405,13 @@ export function Ia() {
                         generando={generandoInforme}
                         onGenerar={generarInforme}
                         onImprimir={(titulo, contenido) => setInformeParaImprimir({ titulo, contenido })}
+                      />
+                    ) : m.tipoTarjeta === 'IMPORTAR' ? (
+                      <TarjetaImportar
+                        mensaje={m}
+                        tallerId={tallerActual?.id}
+                        conversacionId={conversacionId}
+                        onRefrescarHistorial={() => void cargarHistorial()}
                       />
                     ) : m.tipoTarjeta ? (
                       <TarjetaAccion tipo={m.tipoTarjeta} payload={m.payload} />
@@ -503,6 +549,45 @@ export function Ia() {
                 <p className="text-xs text-muted-foreground">
                   {inf.taller} · {fmtFechaHora(inf.createdAt)}
                 </p>
+              </div>
+            ))}
+          </div>
+          <Separator />
+          <div className="p-2 space-y-1">
+            <p className="px-2 pt-1 pb-2 text-sm font-semibold flex items-center gap-1.5">
+              <span aria-hidden>📥</span> Importaciones
+            </p>
+            {importaciones.length === 0 && (
+              <p className="text-sm text-muted-foreground px-2 pb-2">
+                Todavía no hay cargas. Use el botón 📥 Importar del chat.
+              </p>
+            )}
+            {importaciones.map((imp) => (
+              <div
+                key={imp.id}
+                className="rounded-lg px-2 py-2 text-sm cursor-pointer hover:bg-accent"
+                onClick={() => abrirImportacion(imp)}
+              >
+                <p className="truncate font-medium">
+                  {imp.totalFilas} filas · {imp.origen.toLowerCase()}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {imp.taller} · {fmtFechaHora(imp.createdAt)}
+                </p>
+                <Badge
+                  variant="secondary"
+                  className={`mt-1 font-normal ${
+                    imp.estado === 'CONFIRMADO'
+                      ? 'bg-emerald-600 text-white'
+                      : imp.estado === 'BORRADOR'
+                        ? 'bg-sky-600 text-white'
+                        : imp.estado === 'DESCARTADO'
+                          ? ''
+                          : 'bg-destructive text-white'
+                  }`}
+                >
+                  {imp.estado === 'BORRADOR' ? 'EN REVISIÓN' : imp.estado}
+                </Badge>
               </div>
             ))}
           </div>
@@ -771,13 +856,13 @@ function descargarMD(titulo: string, contenido: string): void {
   URL.revokeObjectURL(a.href)
 }
 
-/** Tarjeta de acción aún no disponible (📥 Importar F4, 🧹 Auditoría F5). */
+/** Tarjeta de acción aún no disponible (🧹 Auditoría F5). */
 function TarjetaAccion({
   tipo,
   payload,
 }: {
   tipo: string
-  payload?: PayloadReporte | null
+  payload?: PayloadTarjeta | null
 }) {
   const def = ACCIONES_UI.find((a) => a.tipo === tipo)
   return (

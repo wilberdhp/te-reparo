@@ -2,7 +2,7 @@
 // Catálogo de acciones del chat IA para la UI (§4 del plan). Se duplica del
 // servidor (src/lib/ia/chat.ts) a propósito: la UI no debe importar código
 // de servidor (Prisma/crypto). `disponible` se activa por fase: F3 reportes
-// ✅, F4 importar y F5 auditoría pendientes (chips deshabilitados).
+// reportes ✅ (F3) e importar ✅ (F4); auditoría pendiente (F5, chip deshabilitado).
 export const ACCIONES_UI = [
   {
     tipo: 'REPORTE',
@@ -17,7 +17,7 @@ export const ACCIONES_UI = [
     emoji: '📥',
     titulo: 'Importar',
     descripcion: 'Carga masiva de productos desde Excel/CSV',
-    disponible: false,
+    disponible: true,
     mensajeDisparo: 'Quiero importar productos',
   },
   {

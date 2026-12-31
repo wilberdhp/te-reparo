@@ -49,8 +49,10 @@ export const GET = route(async (req: NextRequest) => {
   return NextResponse.json({
     informes: informes.map((i) => ({
       id: i.id,
+      tipo: i.tipo,
       plantilla: i.plantilla,
       titulo: i.titulo,
+      pregunta: i.pregunta,
       taller: i.tallerId ? (nombreTaller.get(i.tallerId) ?? i.tallerId) : 'Todos los talleres',
       generadoPor: nombreUsuario.get(i.usuarioId) ?? i.usuarioId,
       periodoDesde: i.periodoDesde,

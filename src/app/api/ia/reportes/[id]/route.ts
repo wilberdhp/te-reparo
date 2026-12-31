@@ -17,8 +17,10 @@ export const GET = route<Ctx>(async (req: NextRequest, ctx: Ctx) => {
   return NextResponse.json({
     informe: {
       id: informe.id,
+      tipo: informe.tipo,
       plantilla: informe.plantilla,
       titulo: informe.titulo,
+      pregunta: informe.pregunta,
       tallerId: informe.tallerId,
       periodoDesde: informe.periodoDesde,
       periodoHasta: informe.periodoHasta,

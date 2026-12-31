@@ -1,0 +1,564 @@
+// Te Reparo — Esquema Prisma
+// Nota: PostgreSQL desde v0.7.0 (antes SQLite). Los enums del PRD se mantienen
+// como String y se validan con Zod en servidor (ver src/lib/validaciones.ts),
+// y los campos JSON (datosAntes/datosDespues, detalle) como String con
+// JSON.stringify — no dependen del motor, así el código es idéntico en ambos.
+// En PostgreSQL `String` mapea a `text` (sin límite de longitud).
+// El SQL crudo debe citar identificadores camelCase: FROM "Producto" WHERE "tallerId"…
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ Catálogos (enums del PRD como String, validados con Zod) ============
+// Rol:            ADMIN | VENDEDOR | VENDEDOR_ONLINE
+// RamaOperario:   VENDEDOR | INFORMATICO | ELECTRONICO | ADMIN
+// TipoProducto:   VENTA | SERVICIO_ELECTRONICA | SERVICIO_INFORMATICA
+// Moneda:         CUP | USD | EUR
+// TipoPagoOperario: FIJO | PORCENTAJE
+// MetodoPago:     EFECTIVO | TRANSFERENCIA | ZELLE
+// EstadoVenta:    COMPLETADA | DEVUELTA_PARCIAL | DEVUELTA_TOTAL
+// TipoMovimiento: ENTRADA | VENTA | DEVOLUCION_DEFECTUOSO | BAJA_DEFECTUOSO | AJUSTE | TRANSFERENCIA_SALIDA | TRANSFERENCIA_ENTRADA
+// EstadoLiquidacion: ABIERTA | CERRADA
+// TipoGarantia:   REPARACION | REEMPLAZO
+// ResultadoLog:   OK | DENEGADO
+
+model Taller {
+  id        String   @id @default(cuid())
+  nombre    String
+  direccion String
+  telefono  String
+  logoUrl   String?
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usuarios            Usuario[]
+  productos           Producto[]
+  ventas              Venta[]
+  transferenciasOrigen  Transferencia[] @relation("TransferenciaOrigen")
+  transferenciasDestino Transferencia[] @relation("TransferenciaDestino")
+  operarios           OperarioTaller[]
+  liquidaciones       LiquidacionOperario[]
+  logs                AuditLog[]
+}
+
+model Usuario {
+  id           String   @id @default(cuid())
+  nombre       String
+  username     String   @unique
+  passwordHash String
+  rol          String // ADMIN | VENDEDOR | VENDEDOR_ONLINE
+  tallerId     String?
+  operarioId   String? // Enlace usuario→operario (necesario para reglas de liquidación)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  taller            Taller?               @relation(fields: [tallerId], references: [id])
+  operario          Operario?             @relation(fields: [operarioId], references: [id])
+  ventas            Venta[]
+  movimientos       MovimientoInventario[]
+  transferencias    Transferencia[]
+  devoluciones      Devolucion[]
+  logs              AuditLog[]
+  tasasActualizadas TasaCambio[]
+  liquidacionesCerradas LiquidacionOperario[] @relation("LiquidacionCerradaPor")
+}
+
+model Operario {
+  id        String   @id @default(cuid())
+  nombre    String
+  rama      String // VENDEDOR | INFORMATICO | ELECTRONICO | ADMIN
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  usuarios      Usuario[]
+  talleres      OperarioTaller[]
+  ventaItems    VentaItem[]
+  lineas        LiquidacionLinea[]
+  pagos         PagoLiquidacion[]
+  ajustes       AjusteLiquidacion[]
+}
+
+model OperarioTaller {
+  operarioId String
+  tallerId   String
+  operario   Operario @relation(fields: [operarioId], references: [id], onDelete: Cascade)
+  taller     Taller   @relation(fields: [tallerId], references: [id], onDelete: Cascade)
+
+  @@id([operarioId, tallerId])
+  @@index([tallerId])
+}
+
+model Producto {
+  id                 String   @id @default(cuid())
+  tallerId           String
+  codigoInterno      String
+  codigoBarras       String
+  categoria          String
+  nombre             String
+  tipo               String // VENTA | SERVICIO_ELECTRONICA | SERVICIO_INFORMATICA
+  cantidad           Int      @default(0) // solo productos; servicios siempre 1 en líneas
+  costo              Decimal  @default(0)
+  unidad             String   @default("u")
+  stockMinimo        Int      @default(0)
+  precio             Decimal  @default(0)
+  monedaPrecio       String   @default("CUP") // CUP | USD | EUR
+  pagoOperarioTipo   String   @default("FIJO") // FIJO | PORCENTAJE
+  pagoOperarioValor  Decimal  @default(0)
+  garantiaDias       Int      @default(0)
+  activo             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  taller        Taller                 @relation(fields: [tallerId], references: [id])
+  movimientos   MovimientoInventario[]
+  ventaItems    VentaItem[]
+  transferencias Transferencia[]
+
+  @@unique([tallerId, codigoInterno])
+  @@unique([tallerId, codigoBarras])
+  @@index([tallerId, activo])
+  @@index([tallerId, categoria])
+}
+
+model MovimientoInventario {
+  id             String   @id @default(cuid())
+  productoId     String
+  tipo           String // TipoMovimiento
+  cantidad       Int // magnitud; para AJUSTE puede ser negativo
+  costoUnitario  Decimal  @default(0)
+  usuarioId      String?
+  ventaId        String?
+  transferenciaId String?
+  devolucionId   String?
+  nota           String?
+  fecha          DateTime @default(now())
+
+  producto     Producto     @relation(fields: [productoId], references: [id])
+  usuario      Usuario?     @relation(fields: [usuarioId], references: [id])
+  venta        Venta?       @relation(fields: [ventaId], references: [id])
+  transferencia Transferencia? @relation(fields: [transferenciaId], references: [id])
+  devolucion   Devolucion?  @relation(fields: [devolucionId], references: [id])
+  garantias    Garantia[]
+
+  @@index([productoId, fecha])
+  @@index([ventaId])
+  @@index([transferenciaId])
+  @@index([devolucionId])
+}
+
+model Transferencia {
+  id               String   @id @default(cuid())
+  tallerOrigenId  String
+  tallerDestinoId String
+  productoId       String
+  cantidad         Int
+  usuarioId        String?
+  fecha            DateTime @default(now())
+  nota             String?
+
+  tallerOrigen  Taller   @relation("TransferenciaOrigen", fields: [tallerOrigenId], references: [id])
+  tallerDestino Taller   @relation("TransferenciaDestino", fields: [tallerDestinoId], references: [id])
+  producto      Producto @relation(fields: [productoId], references: [id])
+  usuario       Usuario? @relation(fields: [usuarioId], references: [id])
+  movimientos   MovimientoInventario[]
+
+  @@index([productoId])
+  @@index([tallerOrigenId, fecha])
+}
+
+model Cliente {
+  id            String   @id @default(cuid())
+  nombre        String
+  telefono      String?
+  ci            String?
+  fechaRegistro DateTime @default(now())
+
+  ventas Venta[]
+}
+
+model Venta {
+  id                String   @id @default(cuid())
+  codigo            String   @unique
+  tallerId          String
+  clienteId         String?
+  vendedorUsuarioId String
+  estado            String   @default("COMPLETADA") // EstadoVenta
+  fecha             DateTime @default(now())
+  totalCUP          Decimal  @default(0)
+  tasaUSDSnapshot   Decimal  @default(0)
+  tasaEURSnapshot   Decimal  @default(0)
+  ventaMostrador    Boolean  @default(false)
+  plantillaId       String? // plantilla de ticket usada al imprimir (null → diseño por defecto)
+
+  taller      Taller         @relation(fields: [tallerId], references: [id])
+  cliente     Cliente?       @relation(fields: [clienteId], references: [id])
+  vendedor    Usuario        @relation(fields: [vendedorUsuarioId], references: [id])
+  plantilla   PlantillaTicket? @relation(fields: [plantillaId], references: [id])
+  items       VentaItem[]
+  pagos       PagoVenta[]
+  movimientos MovimientoInventario[]
+  devoluciones Devolucion[]
+
+  @@index([tallerId, fecha])
+  @@index([fecha])
+  @@index([clienteId])
+  @@index([vendedorUsuarioId])
+}
+
+model VentaItem {
+  id                        String   @id @default(cuid())
+  ventaId                   String
+  productoId                String
+  cantidad                  Int
+  precioUnitario            Decimal
+  monedaPrecio              String // CUP | USD | EUR
+  precioUnitarioCUP         Decimal
+  subtotalCUP               Decimal
+  operarioId                String?
+  pagoOperarioTipoSnapshot  String   @default("FIJO")
+  pagoOperarioValorSnapshot Decimal  @default(0)
+  garantiaDiasSnapshot      Int      @default(0)
+  cantidadDevuelta          Int      @default(0)
+  precioOriginal            Decimal?
+  precioEditado             Boolean  @default(false)
+  // Costo interno del repuesto/servicio (NO suma al total del cliente; se usa para
+  // ganancia y para descontar la base del pago PORCENTAJE del operario).
+  // Se ingresa en la moneda del ítem (monedaPrecio) y se convierte a CUP con la
+  // tasa snapshot de la venta para el cálculo de pagos.
+  costoAdicional            Decimal? @default(0)
+  descripcionAdicional       String?  // notas por línea: IMEI, falla, color, etc.
+
+  venta     Venta      @relation(fields: [ventaId], references: [id])
+  producto  Producto   @relation(fields: [productoId], references: [id])
+  operario  Operario?  @relation(fields: [operarioId], references: [id])
+  devolucionItems DevolucionItem[]
+  garantias Garantia[]
+
+  @@index([ventaId])
+  @@index([operarioId])
+  @@index([productoId])
+}
+
+model PagoVenta {
+  id            String   @id @default(cuid())
+  ventaId       String
+  metodo        String // EFECTIVO | TRANSFERENCIA | ZELLE
+  moneda        String // CUP | USD | EUR
+  monto         Decimal
+  tasaAplicada  Decimal  @default(1)
+  montoCUP      Decimal
+  referencia    String?
+
+  venta Venta @relation(fields: [ventaId], references: [id])
+
+  @@index([ventaId])
+}
+
+model Devolucion {
+  id        String   @id @default(cuid())
+  ventaId   String
+  usuarioId String?
+  fecha     DateTime @default(now())
+  motivo    String
+  totalCUP  Decimal  @default(0)
+  codigo    String   @unique
+
+  venta   Venta             @relation(fields: [ventaId], references: [id])
+  usuario Usuario?          @relation(fields: [usuarioId], references: [id])
+  items   DevolucionItem[]
+  movimientos MovimientoInventario[]
+  ajustes AjusteLiquidacion[]
+
+  @@index([ventaId])
+  @@index([fecha])
+}
+
+model DevolucionItem {
+  id           String @id @default(cuid())
+  devolucionId String
+  ventaItemId  String
+  cantidad     Int
+  motivo       String
+  destino      String @default("DEFECTUOSO") // siempre DEFECTUOSO en MVP
+
+  devolucion Devolucion @relation(fields: [devolucionId], references: [id])
+  ventaItem  VentaItem  @relation(fields: [ventaItemId], references: [id])
+
+  @@index([devolucionId])
+}
+
+model Garantia {
+  id                    String   @id @default(cuid())
+  ventaItemId           String
+  fechaReclamo          DateTime @default(now())
+  descripcion           String
+  tipo                  String // REPARACION | REEMPLAZO
+  movimientoInventarioId String?
+
+  ventaItem VentaItem            @relation(fields: [ventaItemId], references: [id])
+  movimiento MovimientoInventario? @relation(fields: [movimientoInventarioId], references: [id])
+
+  @@index([ventaItemId])
+}
+
+model LiquidacionOperario {
+  id          String   @id @default(cuid())
+  tallerId    String
+  fecha       DateTime // día (normalizado a 00:00)
+  estado      String   @default("ABIERTA") // ABIERTA | CERRADA
+  totalCUP    Decimal  @default(0)
+  cerradaPor  String?
+  fechaCierre DateTime?
+
+  taller    Taller              @relation(fields: [tallerId], references: [id])
+  cerradaPorUsuario Usuario?    @relation("LiquidacionCerradaPor", fields: [cerradaPor], references: [id])
+  lineas    LiquidacionLinea[]
+  pagos     PagoLiquidacion[]
+  ajustes   AjusteLiquidacion[]
+
+  @@unique([tallerId, fecha])
+  @@index([fecha])
+}
+
+model LiquidacionLinea {
+  id            String  @id @default(cuid())
+  liquidacionId String
+  operarioId    String
+  montoCUP      Decimal @default(0)
+  detalle       String  @default("{}") // JSON serializado
+
+  liquidacion LiquidacionOperario @relation(fields: [liquidacionId], references: [id])
+  operario    Operario            @relation(fields: [operarioId], references: [id])
+
+  @@index([liquidacionId])
+  @@index([operarioId])
+}
+
+model PagoLiquidacion {
+  id                String   @id @default(cuid())
+  liquidacionId     String
+  operarioId        String
+  montoCUP          Decimal  @default(0)
+  fechaPago         DateTime @default(now())
+  comprobanteCodigo String   @unique
+
+  liquidacion LiquidacionOperario @relation(fields: [liquidacionId], references: [id])
+  operario    Operario            @relation(fields: [operarioId], references: [id])
+
+  @@index([liquidacionId])
+  @@index([operarioId])
+}
+
+model AjusteLiquidacion {
+  id            String  @id @default(cuid())
+  liquidacionId String
+  operarioId    String
+  montoCUP      Decimal @default(0) // negativo
+  motivo        String
+  devolucionId  String?
+
+  liquidacion LiquidacionOperario @relation(fields: [liquidacionId], references: [id])
+  operario    Operario            @relation(fields: [operarioId], references: [id])
+  devolucion  Devolucion?         @relation(fields: [devolucionId], references: [id])
+
+  @@index([liquidacionId])
+  @@index([operarioId])
+}
+
+model TasaCambio {
+  id             String   @id @default(cuid())
+  moneda         String // USD | EUR
+  valorCUP       Decimal
+  fechaVigencia  DateTime @default(now())
+  actualizadoPor String?
+
+  usuario Usuario? @relation(fields: [actualizadoPor], references: [id])
+
+  @@index([moneda, fechaVigencia])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  usuarioId     String?
+  tallerId      String?
+  accion        String
+  entidad       String
+  entidadId     String?
+  datosAntes    String? // JSON serializado
+  datosDespues  String? // JSON serializado
+  ip            String?
+  userAgent     String?
+  resultado     String // OK | DENEGADO
+  fecha         DateTime @default(now())
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+  taller  Taller?  @relation(fields: [tallerId], references: [id])
+
+  @@index([fecha])
+  @@index([usuarioId, fecha])
+  @@index([entidad, fecha])
+}
+
+// Plantillas de texto para tickets (Configuración → Plantillas de Tickets, solo ADMIN).
+// El contenido admite variables dinámicas {{...}} que el motor de reemplazo
+// (src/lib/plantillas.ts) resuelve al imprimir. Los saltos de línea escritos
+// por el administrador se respetan tal cual al imprimir.
+// Nota: `contenido` es String (en PostgreSQL mapea a `text`, sin límite).
+model PlantillaTicket {
+  id        String   @id @default(cuid())
+  nombre    String // Ej: "Recepción de Equipo", "Venta de Accesorio"
+  contenido String
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ventas Venta[]
+}
+
+// Ajustes globales de la aplicación (ticket, porcentajeAdmin) — requeridos por el PRD §5.9
+model Ajuste {
+  clave     String   @id
+  valor     String
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// Módulo IA (F1, plan docs/PLAN-MODULO-IA.md) — configuración del
+// proveedor de IA. Fila única global (una API Key para todo el negocio).
+// La API Key se guarda CIFRADA con AES-256-GCM (src/lib/ia/cifrado.ts)
+// usando la clave maestra AI_ENC_KEY del entorno del servidor; nunca se
+// envía al cliente (la UI solo ve el hint "••••1234").
+model AiConfig {
+  id              String    @id @default("unico") // fila única
+  proveedor       String // OPENAI | GEMINI | ANTHROPIC (catálogo en src/lib/ia/proveedores.ts)
+  apiKeyCifrada   String // ciphertext AES-256-GCM en base64 (iv:tag:datos)
+  apiKeyHint      String // últimos 4 caracteres, para mostrar cuál está puesta
+  modeloPrincipal String // modelo por defecto para informes/importaciones
+  activo          Boolean   @default(true) // interruptor para desactivar la IA sin borrar la key
+  ultimaPruebaOk  Boolean?
+  ultimaPruebaAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+// ============================================================
+// Módulo IA (F2) — conversaciones del asistente. usuarioId/tallerId
+// como String (patrón AuditLog) para NO tocar modelos existentes.
+model AiConversacion {
+  id        String   @id @default(cuid())
+  usuarioId String
+  tallerId  String? // taller activo al crearla (contexto de los datos)
+  titulo    String // se muestra en el historial
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mensajes AiMensaje[]
+
+  @@index([usuarioId, updatedAt])
+}
+
+// Un mensaje del chat: texto plano o tarjeta interactiva (informe,
+// importación, auditoría). accionJson guarda la acción disparada por el
+// enrutador de intención (p. ej. {tipo:"REPORTE", plantilla:"ventas"}).
+model AiMensaje {
+  id             String   @id @default(cuid())
+  conversacionId String
+  rol            String // USER | ASSISTANT
+  contenido      String // texto visible (markdown simple)
+  tipoTarjeta    String? // REPORTE | IMPORTAR | AUDITORIA | … (null = texto)
+  payloadJson    String? // JSON serializado: estado/datos de la tarjeta
+  accionJson     String? // JSON serializado: acción disparada
+  tokensIn       Int?
+  tokensOut      Int?
+  createdAt      DateTime @default(now())
+
+  conversacion AiConversacion @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+
+  @@index([conversacionId, createdAt])
+}
+
+// ============================================================
+// Módulo IA (F3, plan §6) — informes generados por plantilla.
+// Los agregados los calcula el servidor con Prisma (cifras exactas) y
+// la IA SOLO redacta el análisis a partir de ellas: nunca inventa
+// números porque los números no los calcula ella. usuarioId/tallerId
+// como String (patrón AuditLog/AiConversacion) para no tocar modelos
+// existentes. tallerId NULL = informe sobre TODOS los talleres
+// (interruptor "incluir todos los talleres" del plan §6).
+model AiInforme {
+  id           String   @id @default(cuid())
+  usuarioId    String // quién lo generó
+  tallerId     String? // null = todos los talleres
+  tipo         String   @default("PLANTILLA") // PLANTILLA (F3, agregados Prisma) | LIBRE (F6, pregunta puntual texto→SQL)
+  plantilla    String // VENTAS | TOP_PRODUCTOS | STOCK_MUERTO | RENTABILIDAD | GARANTIAS | LIBRE
+  titulo       String
+  pregunta     String? // pregunta original de los informes LIBRE
+  periodoDesde DateTime // inicio civil del período consultado (zona del negocio)
+  periodoHasta DateTime // fin civil (EXCLUSIVO) del período consultado
+  contenidoMd  String // informe redactado por la IA (markdown, exportable)
+  datosJson    String? // agregados calculados por el servidor (reproducibilidad)
+  tokensIn     Int?
+  tokensOut    Int?
+  createdAt    DateTime @default(now())
+
+  @@index([usuarioId, createdAt])
+  @@index([plantilla, createdAt])
+}
+
+// ============================================================
+// Módulo IA (F4, plan §8-§9) — importación masiva inteligente.
+// El lote agrupa una carga; sus filas van en tabla propia (no en un JSON
+// gigante) porque con miles de filas hay que paginar en servidor, editar
+// filas sueltas y filtrar por estado sin reescribir megabytes.
+model ImportacionLote {
+  id              String    @id @default(cuid())
+  tallerId        String
+  usuarioId       String
+  conversacionId  String? // tarjeta del chat que lo disparó
+  origen          String // EXCEL | CSV | TXT | PEGADO | CHAT
+  estado          String // ANALIZANDO | BORRADOR | CONFIRMADO | DESCARTADO | ERROR
+  estructuraJson  String? // mapeo detectado/confirmado (hoja, encabezados, columnas)
+  totalFilas      Int       @default(0)
+  chunksTotal     Int       @default(0)
+  chunksHechos    Int       @default(0)
+  resumenJson     String? // totales por estado + resultado de la confirmación
+  createdAt       DateTime  @default(now())
+  confirmadoAt    DateTime?
+
+  filas ImportacionFila[]
+
+  @@index([tallerId, createdAt])
+  @@index([estado, createdAt])
+}
+
+// Una fila por producto: la previsualización persistida y paginable.
+// datosJson = campos normalizados EDITABLES + lista de presentes en el origen;
+// origenJson = valores crudos de la grilla (diff lado a lado / CSV de errores);
+// camposIaJson = qué completó la IA y con qué confianza (punto de color en la UI).
+model ImportacionFila {
+  id          String  @id @default(cuid())
+  loteId      String
+  numero      Int // fila original en el archivo (1-based, sin contar encabezados)
+  estado      String // NUEVO | ACTUALIZA | DUPLICADO | ERROR
+  productoId  String? // match con el catálogo (ACTUALIZA/DUPLICADO)
+  confianza   Decimal? // similitud 0-1 del emparejamiento difuso
+  datosJson   String
+  origenJson  String?
+  camposIaJson String?
+  error       String?
+  incluida    Boolean @default(true)
+  createdAt   DateTime @default(now())
+
+  lote ImportacionLote @relation(fields: [loteId], references: [id], onDelete: Cascade)
+
+  @@index([loteId, estado])
+  @@index([loteId, numero])
+}

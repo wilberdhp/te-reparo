@@ -3,6 +3,11 @@
 // proveedor (OpenAI/Gemini/Anthropic), API Key (se guarda CIFRADA en el
 // servidor, nunca vuelve al cliente), modelo (lista en vivo de lo que esa
 // key puede usar, con fallback curado) y prueba de conexión.
+//
+// F6 (endurecimiento, plan §11): card «Consumo del período» — tokens y
+// llamadas por funcionalidad (chat, reportes, importaciones, auditoría,
+// preguntas libres) + límites por hora vigentes; y card «Mantenimiento» —
+// purga de conversaciones antiguas con vista previa del conteo.
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,8 +16,18 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { KeyRound, PlugZap, RefreshCw, Save, Sparkles } from 'lucide-react'
+import { BarChart3, Eraser, KeyRound, PlugZap, RefreshCw, Save, Sparkles } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useGuardarConCtrlS } from '@/hooks/use-ctrl-s'
 import { fmtFechaHora } from '@/lib/formato'
@@ -40,6 +55,26 @@ interface ModeloIA {
   costo: 'ECONOMICO' | 'PREMIUM'
 }
 
+interface FilaConsumo {
+  clave: string
+  etiqueta: string
+  unidad: string
+  cantidad: number
+  tokensIn: number | null
+  tokensOut: number | null
+  nota?: string
+}
+
+interface Consumo {
+  periodo: { dias: number; desde: string; hasta: string }
+  porFuncionalidad: FilaConsumo[]
+  totales: { cantidad: number; tokensIn: number; tokensOut: number }
+  limites: {
+    general: { usadas: number; restantes: number; max: number; ventana: string }
+    importacion: { usadas: number; max: number; ventana: string }
+  }
+}
+
 export function ConfigIA() {
   const [config, setConfig] = useState<ConfigIA | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -53,6 +88,12 @@ export function ConfigIA() {
   const [probando, setProbando] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [prueba, setPrueba] = useState<{ ok: boolean; latenciaMs: number; mensaje: string } | null>(null)
+  const [consumo, setConsumo] = useState<Consumo | null>(null)
+  const [cargandoConsumo, setCargandoConsumo] = useState(false)
+  const [purgaDias, setPurgaDias] = useState('30')
+  const [purgaPreview, setPurgaPreview] = useState<{ conversaciones: number; mensajes: number } | null>(null)
+  const [confirmarPurga, setConfirmarPurga] = useState(false)
+  const [purgando, setPurgando] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -74,6 +115,55 @@ export function ConfigIA() {
   useEffect(() => {
     void cargar()
   }, [cargar])
+
+  /** Carga los contadores del período (F6). */
+  const cargarConsumo = useCallback(async () => {
+    setCargandoConsumo(true)
+    try {
+      const res = await api.get<Consumo>('/api/ia/consumo')
+      setConsumo(res)
+    } catch {
+      setConsumo(null) // accesorio: no interrumpir la configuración
+    } finally {
+      setCargandoConsumo(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void cargarConsumo()
+  }, [cargarConsumo])
+
+  /** Vista previa de la purga para el selector de días actual. */
+  useEffect(() => {
+    let vigente = true
+    setPurgaPreview(null)
+    api
+      .get<{ dias: number; conversaciones: number; mensajes: number }>(`/api/ia/conversaciones/purga?dias=${purgaDias}`)
+      .then((r) => {
+        if (vigente) setPurgaPreview({ conversaciones: r.conversaciones, mensajes: r.mensajes })
+      })
+      .catch(() => {
+        if (vigente) setPurgaPreview(null)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [purgaDias, confirmarPurga])
+
+  async function ejecutarPurga() {
+    setPurgando(true)
+    try {
+      const res = await api.post<{ ok: boolean; conversaciones: number; mensajes: number }>('/api/ia/conversaciones/purga', {
+        dias: parseInt(purgaDias, 10),
+      })
+      toast.success(`Purga lista: ${res.conversaciones} conversaciones y ${res.mensajes} mensajes eliminados`)
+      setConfirmarPurga(false)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error al purgar')
+    } finally {
+      setPurgando(false)
+    }
+  }
 
   /** Trae los modelos del proveedor con la key del formulario (o la guardada). */
   const cargarModelos = useCallback(
@@ -294,6 +384,155 @@ export function ConfigIA() {
           </p>
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-brand-red" /> Consumo del período
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="max-w-xl space-y-3">
+          {cargandoConsumo ? (
+            <p className="text-sm text-muted-foreground">Cargando…</p>
+          ) : !consumo ? (
+            <p className="text-sm text-muted-foreground">Sin datos de consumo todavía.</p>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Últimos {consumo.periodo.dias} días. Los tokens son el consumo real reportado por el
+                proveedor; las llamadas se cuentan por funcionalidad.
+              </p>
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/50 text-left text-xs">
+                      <th className="px-3 py-2 font-semibold">Funcionalidad</th>
+                      <th className="px-3 py-2 font-semibold text-right">Cantidad</th>
+                      <th className="px-3 py-2 font-semibold text-right">Tokens in</th>
+                      <th className="px-3 py-2 font-semibold text-right">Tokens out</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {consumo.porFuncionalidad.map((f) => (
+                      <tr key={f.clave} className="border-b last:border-0">
+                        <td className="px-3 py-2">
+                          <p className="font-medium">{f.etiqueta}</p>
+                          {f.nota && <p className="text-[11px] text-muted-foreground">{f.nota}</p>}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {f.cantidad.toLocaleString('es')}{' '}
+                          <span className="text-[11px] text-muted-foreground">{f.unidad}</span>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {f.tokensIn === null ? '—' : f.tokensIn.toLocaleString('es')}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {f.tokensOut === null ? '—' : f.tokensOut.toLocaleString('es')}
+                        </td>
+                      </tr>
+                    ))}
+                    <tr className="bg-muted/30">
+                      <td className="px-3 py-2 font-semibold">Total</td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                        {consumo.totales.cantidad.toLocaleString('es')}
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                        {consumo.totales.tokensIn.toLocaleString('es')}
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                        {consumo.totales.tokensOut.toLocaleString('es')}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge variant="secondary" className="font-normal">
+                  Límite general: {consumo.limites.general.usadas}/{consumo.limites.general.max} por{' '}
+                  {consumo.limites.general.ventana} · quedan{' '}
+                  {Math.max(0, consumo.limites.general.max - consumo.limites.general.usadas)}
+                </Badge>
+                <Badge variant="secondary" className="font-normal">
+                  Importaciones: {consumo.limites.importacion.usadas}/{consumo.limites.importacion.max} por{' '}
+                  {consumo.limites.importacion.ventana}
+                </Badge>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => void cargarConsumo()}>
+                <RefreshCw className="h-3.5 w-3.5 mr-1" /> Actualizar
+              </Button>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Eraser className="h-4 w-4 text-brand-red" /> Mantenimiento de conversaciones
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="max-w-xl space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Las conversaciones del chat con sus mensajes se acumulan con el uso. Puede purgar las
+            antiguas de todos los usuarios del negocio; los informes guardados NO se tocan.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Conservar las de los últimos</Label>
+              <Select value={purgaDias} onValueChange={setPurgaDias}>
+                <SelectTrigger className="w-44 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">7 días</SelectItem>
+                  <SelectItem value="30">30 días</SelectItem>
+                  <SelectItem value="60">60 días</SelectItem>
+                  <SelectItem value="90">90 días</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="outline"
+              disabled={purgando || !purgaPreview || purgaPreview.conversaciones === 0}
+              onClick={() => setConfirmarPurga(true)}
+            >
+              <Eraser className="h-4 w-4 mr-1" /> Purgar antiguas
+            </Button>
+          </div>
+          {purgaPreview && (
+            <p className="text-xs text-muted-foreground">
+              {purgaPreview.conversaciones === 0
+                ? 'No hay conversaciones antiguas con ese criterio: nada que purgar.'
+                : `Se eliminarían ${purgaPreview.conversaciones} conversaciones (${purgaPreview.mensajes} mensajes) con más de ${purgaDias} días sin actividad.`}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={confirmarPurga} onOpenChange={setConfirmarPurga}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Purgar las conversaciones de más de {purgaDias} días?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se eliminarán permanentemente {purgaPreview?.conversaciones ?? 0} conversaciones y{' '}
+              {purgaPreview?.mensajes ?? 0} mensajes del historial del chat (de todos los usuarios).
+              Los informes guardados no se tocan. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={purgando}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={purgando}
+              onClick={(e) => {
+                e.preventDefault() // mantener el diálogo abierto hasta terminar
+                void ejecutarPurga()
+              }}
+              className="bg-brand-red hover:bg-brand-red-hover"
+            >
+              {purgando ? 'Purgando…' : 'Sí, purgar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

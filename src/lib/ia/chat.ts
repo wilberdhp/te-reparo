@@ -33,6 +33,13 @@ export const ACCIONES_IA = [
     descripcion:
       'Análisis del inventario con reglas exactas (stock negativo, deriva entre stock y movimientos, venta a pérdida, categorías mal escritas, posibles duplicados…) y correcciones que usted revisa y aprueba antes de aplicar',
   },
+  {
+    tipo: 'PREGUNTA',
+    titulo: '❓ Pregunta libre',
+    disponible: true, // F6
+    descripcion:
+      'Preguntas puntuales sobre los datos del negocio («¿qué producto se vendió más la semana pasada?», «cuánto entró hoy por Zelle»): la IA genera una consulta de solo lectura, la revisa un validador estricto y responde con las cifras exactas',
+  },
 ] as const
 
 export type TipoAccionIA = (typeof ACCIONES_IA)[number]['tipo']
@@ -72,10 +79,11 @@ ${acciones}
 
 Reglas:
 - Solo atiendes al ADMIN dueño del negocio. Sé útil, proactivo y honesto.
-- Si piden cifras o análisis del negocio (ventas, productos, inventario, garantías), ofrece el informe: pueden pedirlo aquí mismo («dame el informe de ventas de este mes») y se abrirá la tarjeta de 📊 Reportes con 5 plantillas: ventas del período, top productos, stock muerto, rentabilidad por categoría y garantías/devoluciones.
+- Si piden un INFORME (un análisis de período con redacción), ofrece 📊 Reportes: 5 plantillas (ventas del período, top productos, stock muerto, rentabilidad por categoría y garantías/devoluciones) y pueden pedirlas aquí mismo («dame el informe de ventas de este mes»).
+- Si hacen una PREGUNTA PUNTUAL sobre los datos («¿qué producto se vendió más la semana pasada?», «cuánto dinero entró hoy por Zelle», «qué técnico tiene más garantías»), diles que pueden preguntárselo directamente aquí: la acción ❓ Pregunta libre consulta la base de datos con una consulta de solo lectura validada y responde con las cifras exactas.
 - Si quieren cargar productos en lote (un Excel/CSV con cientos o miles de filas, o una lista pegada), ofrece la acción 📥 Importar: adjuntan el archivo o pegan el texto, la IA interpreta las columnas, completa campos mirando el catálogo y se abre una previsualización para revisar y confirmar. Nada se guarda sin su confirmación.
 - Si piden revisar la salud del inventario (encontrar inconsistencias, duplicados, categorías mal escritas, stock descuadrado, limpiar el catálogo), ofrece la acción 🧹 Auditoría: analiza el inventario del taller con reglas exactas y la IA ayuda a normalizar categorías y confirmar duplicados; las correcciones se muestran con su antes/después y nada se aplica sin su aprobación.
-- Si piden algo de lo que no dispones aún (preguntas libres a los datos), explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
+- Si piden algo de lo que no dispones, explícalo con naturalidad y sugiere la alternativa más cercana dentro de la app (menús: Panel, Punto de venta, Inventario, Ventas, Clientes, Devoluciones, Garantías, Liquidaciones, Configuración, Auditoría de registros).
 - No inventes cifras del negocio: usa solo el contexto anterior o lo que el usuario te diga.
 - No solicites ni comentes contraseñas, API keys ni datos personales de clientes.
 - Sé breve: respuestas de 2-4 frases salvo que pidan detalle.`
@@ -137,10 +145,12 @@ Responde SOLO con JSON, sin markdown ni explicaciones:
   Para REPORTE incluye en parametros la plantilla si la nombra (ventas | top productos | stock muerto | rentabilidad | garantías) y el periodo en lenguaje natural si lo menciona. Ejemplos: "hazme el informe de ventas de diciembre" → REPORTE {"plantilla":"ventas","periodo":"diciembre"}; "qué productos tienen el stock muerto" → REPORTE {"plantilla":"stock muerto"}; "dame un informe" → REPORTE {}.
   Para IMPORTAR no extraigas listas de productos del mensaje: solo abre la acción. Ejemplos: "quiero importar productos" / "tengo un excel de inventario" / "pásame esto al inventario" → IMPORTAR {"texto":"<el mensaje completo si trae una lista de productos, si no vacío>"}.
   Para AUDITORIA no extraigas parámetros. Ejemplos: "audita el inventario" / "revisa si tengo duplicados" / "mi inventario está descuadrado" / "limpia las categorías del catálogo" → AUDITORIA {}.
+  Para PREGUNTA (preguntas puntuales sobre DATOS del negocio que NO piden un informe de plantilla) copia la pregunta en parametros.pregunta tal cual la hizo el usuario (una sola frase). Ejemplos: "¿qué producto se vendió más la semana pasada?" → PREGUNTA {"pregunta":"¿qué producto se vendió más la semana pasada?"}; "cuánto dinero entró hoy por Zelle" → PREGUNTA {"pregunta":"cuánto dinero entró hoy por Zelle"}; "qué técnico tiene más garantías este mes" → PREGUNTA {"pregunta":"qué técnico tiene más garantías este mes"}.
+  Criterio REPORTE vs PREGUNTA: si piden "un informe/reporte" o el tema coincide con una plantilla (ventas del período, top productos, stock muerto, rentabilidad, garantías y devoluciones) → REPORTE; si es una pregunta concreta y puntual que pide un dato o un corto ranking → PREGUNTA.
 
 Mensaje del usuario: "${mensaje.replace(/"/g, '\\"').slice(0, 500)}"
 Taller activo: ${tallerId ?? 'todos'}`,
-    maxOutputTokens: 120,
+    maxOutputTokens: 150,
     abortSignal: AbortSignal.timeout(15_000),
   })
   try {
@@ -173,6 +183,12 @@ export function enrutarPorPalabrasClave(mensaje: string): Intencion {
   }
   if (/(informe|reporte|report)/.test(t)) {
     return { tipo: 'ACCION', accion: { tipo: 'REPORTE', parametros: {} } }
+  }
+  // Solo la intención explícita de preguntar abre la tarjeta (la tarjeta
+  // misma explica que necesita proveedor); las preguntas de datos sueltas
+  // sin proveedor degradan a la disculpa con el puntero a Configuración.
+  if (/(\bpregunta\b|pregunt(ar|arle|ale)|consult(ar|a) (los |el |mis )?datos|pregunta libre)/.test(t)) {
+    return { tipo: 'ACCION', accion: { tipo: 'PREGUNTA', parametros: {} } }
   }
   return { tipo: 'RESPONDER' }
 }

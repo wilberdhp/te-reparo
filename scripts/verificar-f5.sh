@@ -73,8 +73,14 @@ code=$(curl -s -o /tmp/f5-analisis.json -w '%{http_code}' -b "$JAR" -H 'Content-
   -X POST -d "{\"tallerId\":\"$TALLER\",\"conIa\":true}" "$BASE/api/ia/auditoria")
 check "POST /api/ia/auditoria" 200 "$code"
 
+# Productos activos esperados en el análisis: catálogo actual + las 19
+# patologías sembradas (dinámico: el conteo endurecido de la F5 original
+# se rompía al sembrar datos de otras fases, p. ej. los de F3).
+ESPERADOS=$(bun -e 'const { db } = await import("/home/z/my-project/te-reparo/src/lib/db"); const n = await db.producto.count({ where: { tallerId: process.argv[1], activo: true } }); console.log("ESPERADOS=" + n)' "$TALLER" 2>/dev/null | grep -E '^ESPERADOS=' | cut -d= -f2)
+export ESPERADOS
+
 python3 - "$ID_DERIVA" "$ID_SERVICIO" "$ID_MONEDA" "$ID_BARRAS" "$ID_COSTO" "$ID_MICA1" "$ID_MICA3" <<'EOF'
-import json, sys
+import json, os, sys
 id_deriva, id_servicio, id_moneda, id_barras, id_costo, id_mica1, id_mica3 = sys.argv[1:8]
 d = json.load(open('/tmp/f5-analisis.json'))
 h = d['hallazgos']; r = d['resumen']
@@ -86,7 +92,7 @@ def h_de(regla, pid):
 
 checks = []
 checks.append(('resumen con totales', r['total'] == len(h) and r['total'] > 0))
-checks.append(('1375+19 productos analizados', r['productosAnalizados'] == 1394, r['productosAnalizados']))
+checks.append(('catálogo completo analizado (dinámico)', r['productosAnalizados'] == int(os.environ.get('ESPERADOS', '0')), r['productosAnalizados']))
 checks.append(('severidades cuadran', r['porSeveridad']['ALTA'] + r['porSeveridad']['MEDIA'] + r['porSeveridad']['BAJA'] == r['total']))
 checks.append(('sin proveedor → iaNota y fallback', r['conIa'] is False and r['iaNota']))
 

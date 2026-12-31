@@ -62,9 +62,12 @@ check "VENDEDOR → 403" 403 "$code"
 code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/ia/reportes/no-existe")
 check "GET informe inexistente → 404" 404 "$code"
 
-# --- Chat: pedir informe sin proveedor → disculpa PERSISTIDA como ASSISTANT ---
+# --- Chat: mensaje conversacional sin proveedor → disculpa PERSISTIDA como
+#     ASSISTANT. (F5 cambió el enrutador: «dame el informe» ahora abre la
+#     tarjeta REPORTE sin proveedor — fallback por palabras clave —, así que
+#     para probar la disculpa se usa un mensaje SIN palabras clave de acción.)
 code=$(curl -s -o /tmp/f3-chat.json -w '%{http_code}' -b "$JAR" -H 'Content-Type: application/json' \
-  -d '{"mensaje":"dame el informe de ventas de diciembre"}' "$BASE/api/ia/chat")
+  -d '{"mensaje":"hola, ¿qué sabes hacer?"}' "$BASE/api/ia/chat")
 check "chat sin proveedor → 200 (disculpa)" 200 "$code"
 python3 - <<'EOF'
 import json

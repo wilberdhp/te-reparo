@@ -25,7 +25,7 @@ export const ACCIONES_UI = [
     emoji: '🧹',
     titulo: 'Auditoría',
     descripcion: 'Análisis de inconsistencias del inventario',
-    disponible: false,
+    disponible: true,
     mensajeDisparo: 'Quiero auditar el inventario',
   },
 ] as const

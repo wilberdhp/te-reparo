@@ -34,6 +34,7 @@ import { useApp } from '@/lib/store'
 import { fmtFechaHora } from '@/lib/formato'
 import { ACCIONES_UI, PLANTILLAS_UI, plantillaDeTexto, rangoDeTexto, hoyEtiqueta, type PlantillaUI } from './ia-acciones'
 import { TarjetaImportar, type PayloadImportar, type ResumenImportacion } from './ia-importar'
+import { TarjetaAuditoria, type PayloadAuditoria } from './ia-auditoria'
 
 /** Payload de la tarjeta REPORTE en un AiMensaje. */
 interface PayloadReporte {
@@ -47,7 +48,7 @@ interface PayloadReporte {
   todosLosTalleres?: boolean
 }
 
-type PayloadTarjeta = Omit<PayloadReporte, 'estado'> & PayloadImportar
+type PayloadTarjeta = Omit<PayloadReporte, 'estado'> & PayloadImportar & PayloadAuditoria
 
 interface Mensaje {
   id?: string
@@ -408,6 +409,13 @@ export function Ia() {
                       />
                     ) : m.tipoTarjeta === 'IMPORTAR' ? (
                       <TarjetaImportar
+                        mensaje={m}
+                        tallerId={tallerActual?.id}
+                        conversacionId={conversacionId}
+                        onRefrescarHistorial={() => void cargarHistorial()}
+                      />
+                    ) : m.tipoTarjeta === 'AUDITORIA' ? (
+                      <TarjetaAuditoria
                         mensaje={m}
                         tallerId={tallerActual?.id}
                         conversacionId={conversacionId}
